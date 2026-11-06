@@ -56,6 +56,7 @@ void loadAllTextures() {
     tex.dais = loadTexture("dais.jpg");       // Ornate altar dais stone
     tex.door = loadTexture("door.jpg");       // Heavy security portcullis slab
     tex.relic = loadTexture("relic.jpg");     // Center relic
+    tex.gold = loadTexture("gold.jpg");       // Carved antique gold texture for mask
     templeRoom.setTextures(tex);
     props.setTextures(tex);
 }
@@ -94,19 +95,13 @@ void updateTorchLight() {
 
 // ==============================================================================================
 // Function: init
-//   - glClearColor(r, g, b, a): Sets the background color used when clearing the screen (dark night sky).
-//   - glEnable(GL_DEPTH_TEST): Enables the Z-buffer (depth buffer). Without depth testing, distant
-//     objects drawn later would overwrite nearby objects drawn earlier!
-//   - glEnable(GL_LIGHTING): Tells OpenGL to calculate light rays striking surfaces based on normals.
-//   - glEnable(GL_LIGHT0): Activates light source #0.
-//   - glShadeModel(GL_SMOOTH): Enables Gouraud/smooth shading, interpolating lighting smoothly across
-//     polygons instead of giving them a flat, faceted look (GL_FLAT).
 // ==============================================================================================
 void init() {
     glClearColor(0.04f, 0.04f, 0.06f, 1.0f); // Dark moody atmospheric background color
     glEnable(GL_DEPTH_TEST);                  // Enable 3D depth buffer
     glEnable(GL_LIGHTING);                    // Enable OpenGL lighting calculations
-    glEnable(GL_LIGHT0);                      // Turn on light source 0
+    glEnable(GL_LIGHT0);                      // Turn on light source 0 (overhead torchlight)
+    glEnable(GL_LIGHT1);                      // Turn on light source 1 (relic & mask illumination)
     glShadeModel(GL_SMOOTH);                  // Smooth lighting interpolation across polygons
 
     // Initialize subsystems and load resources
@@ -125,15 +120,12 @@ void init() {
 // ==============================================================================================
 void drawTempleEnvironment() {
     templeRoom.draw(renderer, isWireframe);
-    relic.draw(renderer, isWireframe, templeRoom.getTextures().relic);
+    relic.draw(renderer, isWireframe, templeRoom.getTextures().relic, templeRoom.getTextures().gold);
     props.drawAll(renderer, isWireframe, relic.getFloatTimer());
 }
 
 // ==============================================================================================
 // Function: display (GLUT Display Callback)
-//     - "Back Buffer": The GPU draws the entire scene off-screen invisibly.
-//     - "Front Buffer": The monitor displays the previously completed image.
-//     - glutSwapBuffers(): Instantly swaps the front and back buffers once drawing is 100% complete
 // ==============================================================================================
 void display() {
     // Clear both the color buffer (wiping previous frame) and depth buffer (resetting distance checks)
@@ -146,8 +138,9 @@ void display() {
     // 1. Position and orient the camera view
     camera.apply();
 
-    // 2. Update dynamic flickering point light
+    // 2. Update dynamic flickering ceiling light and relic mask illumination light
     updateTorchLight();
+    relic.updateLight();
 
     // 3. Render all 3D scene geometry
     drawTempleEnvironment();
@@ -158,12 +151,9 @@ void display() {
 
 // ==============================================================================================
 // Function: update (GLUT Timer Callback)
-//   16 milliseconds per frame = 1000ms / 16ms ~ 62.5 FPS.
-//   Each tick, update the relic ring rotation, advance the flame particle physics by dt=0.016s,
-//   request a screen redraw (glutPostRedisplay), and schedule the next timer tick in 16ms!
 // ==============================================================================================
 void update(int value) {
-    relic.update();                // Spin the relic rings and increment levitation sine timer
+    relic.update(1.0f, 0.016f);    // Spin the 2 relic rings and simulate blue fire particles
     props.update(0.016f);          // Simulate 16ms of flame particle physics and turbulence
     glutPostRedisplay();           // Request GLUT to call display() to render the updated frame
     glutTimerFunc(16, update, 0);  // Schedule next update tick in 16 milliseconds
@@ -171,10 +161,6 @@ void update(int value) {
 
 // ==============================================================================================
 // Function: reshape (GLUT Window Resize Callback)
-//     - Field of View (FOV): 60.0 degrees vertical viewing angle.
-//     - Aspect Ratio: w / h (prevents the scene from stretching or squishing when resizing window).
-//     - Near Clipping Plane: 0.1m (geometry closer than 10cm is clipped).
-//     - Far Clipping Plane: 100.0m (geometry beyond 100m is not rendered).
 // ==============================================================================================
 void reshape(int w, int h) {
     if (h == 0) h = 1; // Prevent division by zero
@@ -191,11 +177,6 @@ void reshape(int w, int h) {
 
 // ==============================================================================================
 // Function: keyboard (Standard ASCII Keyboard Input Callback)
-// Keys:
-//   - W, A, S, D: Forward, Strafe Left, Backward, Strafe Right.
-//   - [SPACEBAR]: Toggle wireframe rendering mode on / off.
-//   - L / l:      Toggle dynamic torch lighting on / off.
-//   - [ESC] (27): Clean exit from application.
 // ==============================================================================================
 void keyboard(unsigned char key, int x, int y) {
     // First, check if the key is a camera drone movement command (W, A, S, D)
@@ -221,11 +202,6 @@ void keyboard(unsigned char key, int x, int y) {
 
 // ==============================================================================================
 // Function: specialKeys (GLUT Special Key Callback)
-// Keys:
-//   - LEFT ARROW:  Turn camera left (Yaw rotation).
-//   - RIGHT ARROW: Turn camera right (Yaw rotation).
-//   - UP ARROW:    Ascend / fly upward.
-//   - DOWN ARROW:  Descend / fly downward.
 // ==============================================================================================
 void specialKeys(int key, int x, int y) {
     if (camera.handleSpecial(key, TempleRoom::WALL_HEIGHT)) {

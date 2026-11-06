@@ -23,7 +23,8 @@ struct TempleTextures {
     GLuint pillar = 0;  // Texture ID for fluted classical stone columns
     GLuint dais = 0;    // Texture ID for ornate stepped altar dais
     GLuint door = 0;    // Texture ID for iron/stone portcullis trapdoor slab
-    GLuint relic = 0;   // Texrure ID for center relic
+    GLuint relic = 0;   // Texture ID for center relic
+    GLuint gold = 0;    // Texture ID for gold elements on mask and rings
 };
 
 // ==============================================================================================
