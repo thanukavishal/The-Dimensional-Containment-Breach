@@ -6,6 +6,31 @@ An interactive 3D Computer Graphics simulation built in C++ using **OpenGL**, **
 
 ## Jungle entrance puzzle
 
+The exterior now uses a triangulated soil-and-moss heightfield, chipped paving,
+tapered branching trees with roots and asymmetric crowns, and a continuous
+irregular cliff boundary with scattered faceted boulders. Soil, bark and rock
+detail maps are generated locally at startup; no additional asset downloads are
+required. Static scenery is cached in OpenGL display lists for solid and wireframe
+modes. The camera follows gentle side banks while retaining its altitude controls;
+the path, spawn positions and puzzle pads stay level.
+
+The undergrowth adds pinnate ferns, curved broad leaves with raised midribs,
+grass tufts and leafy hanging vines on the trees and facade. Plants are generated
+in uneven patches with varied sizes and colors, following the terrain and
+reserving clear space around the path and puzzle props. Double-sided opaque leaf
+meshes render in the existing solid/wireframe modes and static scenery cache;
+vegetation remains decorative so it does not introduce new movement obstacles.
+
+Exterior atmosphere combines warm directional sunlight, cool sky fill, a gentle
+warm facade fill, exponential distance haze and slow-moving ground mist. Soft
+additive shafts suggest sunlight passing through canopy gaps. Mist is kept thin
+near the entrance and puzzle props, fades close to the camera, and is sorted
+back-to-front with depth testing so opaque scenery occludes it. **M** toggles
+distance haze and ground mist while outside; wireframe hides atmospheric overlays.
+Lighting and fog state is restored after each exterior frame so the temple's
+torch, relic and flood presentation retain their own settings. These effects use
+fixed-function OpenGL and procedural textures, without external assets or shaders.
+
 ### Mask collection and flooding trap
 
 Inside, approach the edge of the central altar at normal viewing height and press

@@ -17,6 +17,7 @@
 #include "PuzzleRenderer.h"
 #include "TempleTrap.h"
 #include "WaterRenderer.h"
+#include "JungleAtmosphere.h"
 
 MeshRenderer renderer;
 TempleRoom templeRoom;
@@ -24,6 +25,7 @@ Relic relic;
 Props props;
 Camera camera(0.0f, 2.0f, 16.0f, 0.0f);
 JungleEnvironment jungle;
+JungleAtmosphere atmosphere;
 SceneManager scenes;
 EntrancePuzzle entrancePuzzle;
 TempleTrap trap;
@@ -80,7 +82,7 @@ void drawOverlay() {
     }
     panel(16,windowHeight-77.0f,410,61,0.72f);
     text(30,windowHeight-39.0f,scenes.scene()==Scene::Exterior ? "THE LOST SANCTUARY / Jungle approach" : "THE LOST SANCTUARY / Inner chamber");
-    text(30,windowHeight-60.0f,"WASD move   |   Arrows turn / altitude   |   Space wireframe");
+    text(30,windowHeight-60.0f,inside?"WASD move | Arrows turn / altitude | Space wireframe":"WASD move | Arrows turn / altitude | M mist | Space wireframe");
     if (!scenes.busy()) {
         panel(16,18,410,38,0.72f);
         const char* prompt = scenes.scene()==Scene::Exterior ? "Follow the path. Look for the carved clue and stone lock." : "Explore the chamber. Return to the south doorway to leave.";
@@ -210,6 +212,7 @@ void init() {
     relic.init();
     props.init();
     jungle.init();
+    atmosphere.init();
     lastUpdateTime = glutGet(GLUT_ELAPSED_TIME);
 
     // Register props (fallen column, rubble, rune pedestal) with TempleRoom collision system
@@ -232,7 +235,7 @@ void drawTempleEnvironment() {
 // ==============================================================================================
 void display() {
     bool outside = scenes.scene() == Scene::Exterior;
-    if(outside) glClearColor(0.20f,0.30f,0.27f,1);
+    if(outside) atmosphere.clearColor();
     else glClearColor(0.04f,0.04f,0.06f,1);
     // Clear both the color buffer (wiping previous frame) and depth buffer (resetting distance checks)
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -246,18 +249,13 @@ void display() {
 
     // 2. Update dynamic flickering ceiling light and relic mask illumination light
     if (outside) {
-        glEnable(GL_LIGHT0); glDisable(GL_LIGHT1); glEnable(GL_NORMALIZE);
-        GLfloat position[] = {-0.4f,0.9f,0.3f,0};
-        GLfloat diffuse[] = {0.88f,0.88f,0.68f,1};
-        GLfloat ambient[] = {0.40f,0.48f,0.39f,1};
-        GLfloat specular[] = {0.2f,0.2f,0.15f,1};
-        glLightfv(GL_LIGHT0,GL_POSITION,position); glLightfv(GL_LIGHT0,GL_DIFFUSE,diffuse);
-        glLightfv(GL_LIGHT0,GL_AMBIENT,ambient); glLightfv(GL_LIGHT0,GL_SPECULAR,specular);
-        GLfloat fog[] = {0.20f,0.30f,0.27f,1};
-        glEnable(GL_FOG); glFogi(GL_FOG_MODE,GL_LINEAR); glFogfv(GL_FOG_COLOR,fog);
-        glFogf(GL_FOG_START,22); glFogf(GL_FOG_END,64);
+        // Restore every exterior light/fog/material setting before rendering another scene.
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        atmosphere.lighting(isWireframe);
         jungle.draw(renderer,templeRoom.getTextures(),isWireframe,scenes.doorOpening());
         PuzzleRenderer::drawWorld(entrancePuzzle,templeRoom.getTextures(),isWireframe);
+        atmosphere.draw(camera.getX(),camera.getY(),camera.getZ(),camera.getYaw(),isWireframe);
+        glPopAttrib();
     } else {
         glDisable(GL_FOG);
         updateTorchLight();
@@ -280,6 +278,7 @@ void update(int value) {
     float dt = (std::min)(0.1f, (std::max)(0.0f, (now-lastUpdateTime)/1000.0f));
     lastUpdateTime = now;
     entrancePuzzle.update(dt);
+    if(scenes.scene()==Scene::Exterior) atmosphere.update(dt);
     // Drainage continues after the player leaves, preserving a consistent room on return.
     trap.update(dt);
     templeRoom.setPortcullisY(trap.doorY());
@@ -353,15 +352,23 @@ void keyboard(unsigned char key, int x, int y) {
         return;
     }
     // First, check if the key is a camera drone movement command (W, A, S, D)
+    float previousGround=JungleTerrain::height(camera.getX(),camera.getZ());
     if (camera.handleMovement(key, [](float px, float pz, float radius) {
         return scenes.scene()==Scene::Exterior ? jungle.isPositionValid(px,pz,radius) : templeRoom.isPositionValid(px,pz,radius);
     })) {
+        if(scenes.scene()==Scene::Exterior) {
+            float ground=JungleTerrain::height(camera.getX(),camera.getZ());
+            camera.setPosition(camera.getX(),camera.getY()+ground-previousGround,camera.getZ());
+        }
         glutPostRedisplay(); // Redraw immediately to show new camera position
         return;
     }
 
     // Process interactive toggle keys
     switch (key) {
+    case 'm': case 'M':
+        if(scenes.scene()==Scene::Exterior) atmosphere.toggleMist();
+        break;
     case ' ': // Spacebar: toggle between wireframe mode and solid textured mode
         isWireframe = !isWireframe;
         break;
@@ -395,7 +402,10 @@ void specialKeys(int key, int x, int y) {
         return;
     }
     if (scenes.busy()) return;
-    if (camera.handleSpecial(key, TempleRoom::WALL_HEIGHT)) {
+    float ground=scenes.scene()==Scene::Exterior?JungleTerrain::height(camera.getX(),camera.getZ()):0;
+    if (camera.handleSpecial(key, TempleRoom::WALL_HEIGHT+ground)) {
+        if(scenes.scene()==Scene::Exterior && camera.getY()<ground+0.8f)
+            camera.setPosition(camera.getX(),ground+0.8f,camera.getZ());
         glutPostRedisplay();
     }
 }

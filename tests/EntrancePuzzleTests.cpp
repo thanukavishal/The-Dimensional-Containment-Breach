@@ -2,6 +2,7 @@
 #include "../App/App/SceneManager.h"
 #include "../App/App/TempleTrap.h"
 #include "../App/App/EscapePuzzle.h"
+#include "../App/App/JungleTerrain.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -154,5 +155,25 @@ int main() {
     for(int i=0;i<1300;++i) tooLate.update(0.1f);
     check(tooLate.phase()==TempleTrap::Phase::Full && !tooLate.release(),"full chamber rejects late solution");
     tooLate.reset(); check(tooLate.collect() && tooLate.release(),"retry permits another escape attempt");
-    std::printf("PASS: entrance, trap, drainage, retry and all 262144 channel arrangements (%d valid routes).\n",validRoutes);
+    for(int step=0;step<=300;++step) {
+        float z=-8+step*0.1f;
+        float x=JungleTerrain::pathCenter(z);
+        check(std::fabs(JungleTerrain::height(x,z))<0.0001f,"path remains level for entrance approach");
+        check(JungleTerrain::insideBoundary(x,z,0.67f),"entire approach stays inside boundary");
+    }
+    check(JungleTerrain::height(4,-7.3f)==0 && JungleTerrain::height(-3.6f,-3)==0,"puzzle foundations remain level");
+    check(JungleTerrain::height(0,16)==0 && JungleTerrain::height(0,-5.2f)==0,"both exterior spawns remain level");
+    for(int step=0;step<720;++step) {
+        float angle=step*2*JungleTerrain::PI/720;
+        float r=JungleTerrain::boundaryRadius(angle);
+        check(JungleTerrain::insideBoundary((r-0.9f)*std::cos(angle),3+(r-0.9f)*std::sin(angle),0.67f),"inner cliff margin remains navigable");
+        check(!JungleTerrain::insideBoundary((r+0.2f)*std::cos(angle),3+(r+0.2f)*std::sin(angle),0.67f),"outer cliff cannot be crossed");
+    }
+    check(std::fabs(JungleTerrain::boundaryRadius(-JungleTerrain::PI)-JungleTerrain::boundaryRadius(JungleTerrain::PI))<0.0001f,"boundary has no angular seam");
+    for(int z=-10;z<=24;++z) for(int x=-23;x<=23;++x) {
+        float h=JungleTerrain::height(float(x),float(z));
+        check(std::isfinite(h) && h>-0.2f && h<1.1f,"terrain height bounded and finite");
+        check(std::fabs(JungleTerrain::height(x+0.01f,float(z))-h)<0.02f,"camera ground following has no abrupt steps");
+    }
+    std::printf("PASS: terrain bounds, level approaches, cliff collision, gameplay and 262144 channel arrangements (%d valid routes).\n",validRoutes);
 }
