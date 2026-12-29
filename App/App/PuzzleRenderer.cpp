@@ -1,4 +1,5 @@
 #include "PuzzleRenderer.h"
+#include "JungleVegetation.h"
 #include <cmath>
 #include <cstdio>
 #include <algorithm>
@@ -112,20 +113,31 @@ void PuzzleRenderer::drawEscapeWorld(const EscapePuzzle& puzzle,bool revealed,bo
     glPushAttrib(GL_ALL_ATTRIB_BITS);
     glDisable(GL_TEXTURE_2D); glEnable(GL_NORMALIZE);
     glPolygonMode(GL_FRONT_AND_BACK,wireframe?GL_LINE:GL_FILL);
-    GLfloat leaves[]={0.09f,0.23f,0.07f,1},black[]={0,0,0,1};
-    glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE,leaves);
-    glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,black);
-    // Foliage occupies the podium's existing collider; it never blocks the approach.
-    for(int i=0;i<7;++i) {
-        float angle=i*2*PI/7;
-        glPushMatrix(); glTranslatef(9.4f+0.78f*cosf(angle),revealed?0.45f:1.25f,9.4f+0.78f*sinf(angle));
-        glScalef(0.7f,revealed?0.5f:1.1f,0.7f); glutSolidSphere(1,7,5); glPopMatrix();
+    static JungleVegetation podiumGrass[2];
+    static bool grassBuilt=false;
+    static GLuint grassLists[2][2]={};
+    if(!grassBuilt) {
+        for(int state=0;state<2;++state) {
+            std::vector<JungleVegetation::FloorPlant> plants;
+            // Side/back clusters leave the stone cap and its exposed rune readable.
+            for(int i=0;i<13;++i) {
+                float angle=-0.35f+i*(PI+0.7f)/12;
+                float radius=0.88f+0.08f*sinf(i*4.7f);
+                plants.push_back({state?4:3,9.4f+cosf(angle)*radius,0,9.4f+sinf(angle)*radius,
+                    1.65f+0.38f*(0.5f+0.5f*sinf(i*3.7f)),angle,i*71+913});
+            }
+            podiumGrass[state].initFloorPlants(plants);
+        }
+        grassBuilt=true;
     }
+    GLuint& grassList=grassLists[revealed?1:0][wireframe?1:0];
+    if(!grassList) {grassList=glGenLists(1);if(grassList){glNewList(grassList,GL_COMPILE);podiumGrass[revealed?1:0].draw();glEndList();}}
+    if(grassList) glCallList(grassList);else podiumGrass[revealed?1:0].draw();
     glDisable(GL_LIGHTING); glColor3f(puzzle.solved()?0.3f:0.4f,0.95f,0.85f);
-    // A small exposed glow remains discoverable even before the vines are cleared.
+    // A small exposed glow remains discoverable above the grass.
     glPushMatrix(); glTranslatef(9.4f,2.15f,9.4f); glutSolidSphere(0.075f,8,6); glPopMatrix();
     if(revealed) {
-        glPushMatrix(); glTranslatef(9.4f,1.93f,9.4f); glRotatef(-90,1,0,0); glLineWidth(2);
+        glPushMatrix(); glTranslatef(9.4f,1.945f,9.4f); glRotatef(-90,1,0,0); glLineWidth(2);
         for(int tile=0;tile<9;++tile) {
             glPushMatrix(); glTranslatef((tile%3-1)*0.34f,(1-tile/3)*0.34f,0);
             channel(puzzle.mask(tile),0.15f); glPopMatrix();
@@ -159,11 +171,11 @@ void PuzzleRenderer::drawEscapePanel(const EscapePuzzle& puzzle,const TempleTrap
     text(-320,-138,"Enter: release spillway    Backspace/Esc: return    Water keeps rising!");
     const char* message="Trace the cyan water route. Only a continuous path will release the seal.";
     if(trap.phase()==TempleTrap::Phase::Dormant) message="The mechanism is dormant. Its pressure seal responds to the central altar.";
-    else if(trap.phase()==TempleTrap::Phase::Full) message="Too late - the chamber is full. Close this panel and press R to retry.";
+    else if(trap.phase()==TempleTrap::Phase::Full) message="Chamber flooded. Starting a new expedition...";
     else if(puzzle.solved()) message="Spillway released! Water is draining and the doors are opening.";
     else if(puzzle.attempted()) message="The route leaks or misses the drain. Rotate the channels and try again.";
     text(-320,-174,message);
-    char status[80]; std::snprintf(status,sizeof(status),"Water: %.0f%%   |   Mask: %s",trap.fillFraction()*100,trap.collected()?"collected":"on altar");
+    char status[80]; std::snprintf(status,sizeof(status),"Health: %d%%   |   Mask: %s",int(ceilf(trap.healthFraction()*100)),trap.collected()?"collected":"on altar");
     text(-320,-203,status);
     glPopMatrix();
 }

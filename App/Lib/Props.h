@@ -9,6 +9,7 @@
 #include "MeshRenderer.h"
 #include "TempleRoom.h"
 #include <vector>
+#include <array>
 
 // ==============================================================================================
 // Struct: FireParticle
@@ -35,6 +36,7 @@ public:
 
     // Builds 3D meshes for sconces, rubble, pedestal, and skeleton, and spawns initial particles.
     void init();
+    void resetParticles();
 
     // Physics step: advances particle lifespans, applies velocity draft and convection turbulence,
     // interpolates flame colors, and respawns dead particles.
@@ -81,6 +83,7 @@ private:
     void drawTorchSconces(MeshRenderer& renderer, bool isWireframe, float timer);
     void drawSingleSconce(MeshRenderer& renderer, bool isWireframe, float timer, int sconceIndex);
     void drawFallenColumnAndRubble(MeshRenderer& renderer, bool isWireframe);
+    void drawRuinGeometry(MeshRenderer& renderer, bool isWireframe);
     void drawRunePedestal(MeshRenderer& renderer, bool isWireframe, float timer);
     void drawFallenExplorer(MeshRenderer& renderer, bool isWireframe);
 
@@ -93,10 +96,13 @@ private:
     Mesh sconceCupMesh;     // Cylindrical brazier cup holding fuel and fire
 
     // Rubble & Fallen Column Meshes
-    Mesh fallenColSegmentMesh; // Cylindrical section of shattered column
+    std::array<Mesh,2> fallenShaftMeshes; // Fluted shells with independently fractured ends
+    std::array<Mesh,2> fallenFractureMeshes; // Rough, faceted stone exposed at the breaks
     Mesh fallenCapitalMesh;    // Broken decorative column top block
-    Mesh rubbleLargeMesh;      // Large fractured stone boulder
-    Mesh rubbleSmallMesh;      // Small scattered stone piece
+    std::array<Mesh,4> rubbleMeshes;
+    struct Debris { float x,z,sx,sy,sz,yaw,tilt,roll; int variant; };
+    std::vector<Debris> debris;
+    GLuint ruinLists[2]={0,0};
 
     // Rune Pedestal Meshes
     Mesh pedestalBaseMesh;     // Stepped stone base

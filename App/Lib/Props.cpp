@@ -3,6 +3,88 @@
 #include <glut.h>
 #include <cmath>
 #include <stdlib.h>
+#include <cstdint>
+#include <algorithm>
+
+namespace {
+constexpr float RUIN_PI=3.14159265359f;
+float ruinRandom(int seed) {
+    uint32_t h=uint32_t(seed)*747796405u+2891336453u;
+    h=((h>>((h>>28)+4))^h)*277803737u;
+    return float((h^(h>>22))&65535)/65535.0f;
+}
+void facet(Mesh& mesh,Vertex a,Vertex b,Vertex c) {
+    int index=int(mesh.vertices.size());
+    mesh.vertices.push_back(a);mesh.vertices.push_back(b);mesh.vertices.push_back(c);
+    mesh.addFace({index,index+1,index+2});
+}
+void fracturedShaft(Mesh& shell,Mesh& ends,float length,int seed) {
+    shell=Mesh();ends=Mesh();
+    constexpr int slices=56,rows=5;
+    for(int row=0;row<rows;++row) for(int side=0;side<=slices;++side) {
+        float angle=side*2*RUIN_PI/slices;
+        float flute=0.50f-0.022f*std::cos(angle*14);
+        float y=-length*0.5f+length*row/(rows-1);
+        if(row==0 || row==rows-1) {
+            float sign=row==0?-1.0f:1.0f;
+            y+=sign*(ruinRandom(seed+(side%slices)*17+row*73)-0.5f)*0.22f;
+            flute*=0.95f+0.05f*ruinRandom(seed+(side%slices)*31+row);
+        }
+        shell.addVertex(flute*std::cos(angle),y,flute*std::sin(angle),side*2.0f/slices,row*length/((rows-1)*1.2f));
+    }
+    for(int row=0;row<rows-1;++row) for(int side=0;side<slices;++side) {
+        int a=row*(slices+1)+side,b=a+1,c=a+slices+1,d=c+1;
+        shell.addFace({a,c,b});shell.addFace({b,c,d});
+    }
+    for(int end=0;end<2;++end) {
+        int row=end?(rows-1):0;
+        float sign=end?1.0f:-1.0f;
+        Vertex center={0.035f,sign*(length*0.5f-0.025f),-0.025f,0.5f,0.5f};
+        auto inner=[&](int side) {
+            float angle=side*2*RUIN_PI/slices;
+            float y=sign*(length*0.5f+(ruinRandom(seed+(side%slices)*7+end*53)-0.5f)*0.09f);
+            return Vertex{0.23f*std::cos(angle),y,0.23f*std::sin(angle),0.5f+0.23f*std::cos(angle),0.5f+0.23f*std::sin(angle)};
+        };
+        auto add=[&](Vertex a,Vertex b,Vertex c) {if(end) facet(ends,a,c,b);else facet(ends,a,b,c);};
+        for(int side=0;side<slices;++side) {
+            Vertex a=shell.vertices[row*(slices+1)+side],b=shell.vertices[row*(slices+1)+side+1];
+            a.u=a.x+0.5f;a.v=a.z+0.5f;b.u=b.x+0.5f;b.v=b.z+0.5f;
+            Vertex c=inner(side),d=inner((side+1)%slices);
+            add(a,b,c);add(b,d,c);add(c,d,center);
+        }
+    }
+    shell.computeNormals();ends.computeNormals();
+}
+Mesh stoneFragment(int seed,bool capital=false) {
+    Mesh mesh; constexpr int slices=8;
+    Vertex ring[3][slices];
+    for(int row=0;row<3;++row) for(int i=0;i<slices;++i) {
+        float a=i*2*RUIN_PI/slices;
+        float r=capital ? (i%2==0?0.92f:1.05f):(0.70f+ruinRandom(seed+i*31+row*17)*0.35f);
+        float y=row==0?-1.0f:(row==1?0.18f:0.80f+ruinRandom(seed+i*13)*0.20f);
+        float taper=row==2?(capital?0.92f:0.67f):1;
+        ring[row][i]={std::cos(a)*r*taper,y,std::sin(a)*r*taper,0.5f+std::cos(a)*0.5f,0.5f+std::sin(a)*0.5f};
+    }
+    for(int i=0;i<slices;++i) {
+        int j=(i+1)%slices;
+        for(int row=0;row<2;++row) {
+            facet(mesh,ring[row][i],ring[row+1][i],ring[row][j]);
+            facet(mesh,ring[row][j],ring[row+1][i],ring[row+1][j]);
+        }
+        facet(mesh,ring[0][i],ring[0][j],{0,-1,0,0.5f,0.5f});
+        facet(mesh,ring[2][j],ring[2][i],{0.05f,0.78f,-0.06f,0.5f,0.5f});
+    }
+    mesh.computeNormals();return mesh;
+}
+float restingHeight(const Mesh& mesh,float sx,float sy,float sz,float tilt,float roll) {
+    float rx=tilt*RUIN_PI/180,rz=roll*RUIN_PI/180,minY=1000;
+    for(const auto& v:mesh.vertices) {
+        float y=(v.x*sx*std::sin(rz)+v.y*sy*std::cos(rz))*std::cos(rx)-v.z*sz*std::sin(rx);
+        minY=(std::min)(minY,y);
+    }
+    return -minY+0.005f;
+}
+}
 
 // ==============================================================================================
 // Constructor: Props::Props
@@ -62,10 +144,23 @@ void Props::init() {
     sconceCupMesh = Mesh::createCylinder(0.14f, 0.18f, 16);                         // Fuel brazier bowl
 
     // Fallen Column & Stone Rubble Field Meshes (UV-mapped with stone textures)
-    fallenColSegmentMesh = Mesh::createCylinder(0.52f, 2.4f, 24);                   // Broken column shaft
-    fallenCapitalMesh = Mesh::createTexturedBox(1.3f, 0.4f, 1.3f, 1.5f, 1.5f);     // Shattered capital block
-    rubbleLargeMesh = Mesh::createTexturedBox(0.55f, 0.35f, 0.45f, 1.0f, 1.0f);     // Large stone fragment
-    rubbleSmallMesh = Mesh::createTexturedBox(0.30f, 0.20f, 0.25f, 1.0f, 1.0f);     // Small stone fragment
+    for(GLuint& list:ruinLists) {if(list) glDeleteLists(list,1);list=0;}
+    fracturedShaft(fallenShaftMeshes[0],fallenFractureMeshes[0],2.4f,173);
+    fracturedShaft(fallenShaftMeshes[1],fallenFractureMeshes[1],1.55f,619);
+    fallenCapitalMesh=stoneFragment(719,true);
+    for(int i=0;i<4;++i) rubbleMeshes[i]=stoneFragment(317+i*173);
+    debris.clear();
+    for(int i=0;i<150;++i) {
+        float x=-7.2f+4.9f*ruinRandom(i*17+713),z=-6.6f+4.0f*ruinRandom(i*31+117);
+        float size=(i%5==0?0.30f:0.07f)+ruinRandom(i+41)*(i%5==0?0.16f:0.13f);
+        float clearance=size*1.35f; // Bounds every rotated vertex, including tilted taller fragments.
+        // Keep all sizeable debris inside the existing blocked rubble footprints.
+        bool first=x>-7.4f+clearance && x<-3.6f-clearance && z>-5.8f+clearance && z<-2.0f-clearance;
+        bool second=x>-5.8f+clearance && x<-2.0f-clearance && z>-6.8f+clearance && z<-3.2f-clearance;
+        if(!first && !second) continue;
+        debris.push_back({x,z,size, size*(0.45f+ruinRandom(i+51)*0.30f),size*(0.70f+ruinRandom(i+91)*0.25f),
+            ruinRandom(i+61)*360,(ruinRandom(i+71)-0.5f)*22,(ruinRandom(i+81)-0.5f)*20,i%4});
+    }
 
     // Ancient Rune Pedestal Meshes (UV-mapped)
     pedestalBaseMesh = Mesh::createTexturedBox(1.25f, 0.35f, 1.25f, 1.5f, 1.5f);   // Stepped base
@@ -80,7 +175,11 @@ void Props::init() {
     ribMesh = Mesh::createArch(0.16f, 0.22f, 0.04f, 12);                           // Curved rib cage bones
     limbBoneMesh = Mesh::createCylinder(0.045f, 0.55f, 10);                         // Femur / humerus limbs
 
-    // Initialize fire particles for all 8 sconces with staggered initial lifespans
+    resetParticles();
+}
+
+void Props::resetParticles() {
+    // New expeditions reset flames without rebuilding cached scenery.
     for (int t = 0; t < NUM_TORCHES; ++t) {
         for (int p = 0; p < PARTICLES_PER_TORCH; ++p) {
             respawnParticle(particles[t][p], t, true);
@@ -407,60 +506,44 @@ void Props::drawTorchSconces(MeshRenderer& renderer, bool isWireframe, float tim
 // Purpose: Renders the ruined, collapsed column and scattered debris field in northwest chamber.
 // ==============================================================================================
 void Props::drawFallenColumnAndRubble(MeshRenderer& renderer, bool isWireframe) {
-    // 1. Ruined Fallen Column Segments (Textured with pillar texture)
-    setPillarMaterial(isWireframe);
+    glPushAttrib(GL_ALL_ATTRIB_BITS);glEnable(GL_NORMALIZE);
+    GLuint& list=ruinLists[isWireframe?1:0];
+    if(!list) {
+        list=glGenLists(1);
+        if(list) {glNewList(list,GL_COMPILE);drawRuinGeometry(renderer,isWireframe);glEndList();}
+    }
+    if(list) glCallList(list);else drawRuinGeometry(renderer,isWireframe);
+    glPopAttrib();
+}
 
-    // Segment 1: Main column body lying horizontally on the floor
-    glPushMatrix();
-    glTranslatef(-4.4f, 0.52f, -4.8f);
-    glRotatef(68.0f, 0.0f, 1.0f, 0.0f);  // Angled diagonally across floor
-    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);  // Lying flat horizontally
-    renderMesh(renderer, fallenColSegmentMesh, isWireframe);
-    glPopMatrix();
-
-    // Segment 2: Fractured broken piece lying nearby
-    glPushMatrix();
-    glTranslatef(-6.0f, 0.52f, -3.6f);
-    glRotatef(35.0f, 0.0f, 1.0f, 0.0f);
-    glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-    renderMesh(renderer, fallenColSegmentMesh, isWireframe);
-    glPopMatrix();
-
-    // 2. Shattered Capital & Stone Rubble Field (Textured with masonry wall texture)
-    setStoneRubbleMaterial(isWireframe);
-
-    // Shattered Capital Block tilted at an angle
-    glPushMatrix();
-    glTranslatef(-3.1f, 0.20f, -5.7f);
-    glRotatef(22.0f, 0.0f, 1.0f, 0.0f);
-    glRotatef(12.0f, 1.0f, 0.0f, 0.0f);
-    renderMesh(renderer, fallenCapitalMesh, isWireframe);
-    glPopMatrix();
-
-    // Scattered Stone Rubble Blocks of varying sizes and rotations
-    struct RubbleEntry { float x, y, z, rotY, rotX; bool large; };
-    RubbleEntry rubble[] = {
-        { -4.0f, 0.17f, -3.6f,  42.0f, 10.0f, true },
-        { -5.2f, 0.18f, -5.9f, -30.0f,  0.0f, true },
-        { -3.4f, 0.10f, -4.2f,  80.0f, 15.0f, false },
-        { -4.8f, 0.10f, -2.9f, -15.0f,  5.0f, false },
-        { -6.4f, 0.11f, -4.7f,  60.0f,  0.0f, false },
-        { -2.8f, 0.10f, -3.8f, -45.0f,  8.0f, false },
-        { -5.7f, 0.10f, -6.4f,  15.0f,  0.0f, false }
-    };
-
-    for (const auto& r : rubble) {
-        glPushMatrix();
-        glTranslatef(r.x, r.y, r.z);
-        glRotatef(r.rotY, 0.0f, 1.0f, 0.0f);
-        glRotatef(r.rotX, 1.0f, 0.0f, 0.0f);
-        if (r.large) {
-            renderMesh(renderer, rubbleLargeMesh, isWireframe);
-        }
-        else {
-            renderMesh(renderer, rubbleSmallMesh, isWireframe);
-        }
+void Props::drawRuinGeometry(MeshRenderer& renderer,bool isWireframe) {
+    const float positions[][3]={{-4.4f,-4.8f,68},{-6.0f,-3.6f,35}};
+    for(int segment=0;segment<2;++segment) {
+        glPushMatrix();glTranslatef(positions[segment][0],0.525f,positions[segment][1]);
+        glRotatef(positions[segment][2],0,1,0);glRotatef(90,1,0,0);
+        setPillarMaterial(isWireframe);
+        renderMesh(renderer,fallenShaftMeshes[segment],isWireframe);
+        // Pale matte fracture faces contrast with the weathered textured outer shaft.
+        bindMaterialTexture(0,0.60f,0.57f,0.45f,isWireframe);
+        renderMesh(renderer,fallenFractureMeshes[segment],isWireframe);
         glPopMatrix();
+    }
+    setStoneRubbleMaterial(isWireframe);
+    float capitalY=restingHeight(fallenCapitalMesh,0.72f,0.20f,0.72f,12,0);
+    glPushMatrix();glTranslatef(-3.1f,capitalY,-5.7f);
+    glRotatef(22,0,1,0);glRotatef(12,1,0,0);
+    glPushMatrix();glScalef(0.72f,0.20f,0.72f);renderMesh(renderer,fallenCapitalMesh,isWireframe);glPopMatrix();
+    // A surviving stepped moulding identifies this fragment as a column capital.
+    glTranslatef(-0.04f,0.22f,0.03f);glScalef(0.51f,0.065f,0.53f);
+    renderMesh(renderer,fallenCapitalMesh,isWireframe);glPopMatrix();
+    for(size_t index=0;index<debris.size();++index) {
+        const auto& piece=debris[index];const Mesh& mesh=rubbleMeshes[piece.variant];
+        float shade=0.83f+0.20f*ruinRandom(int(index)+71);
+        bindMaterialTexture(textures.wall,0.70f*shade,0.67f*shade,0.54f*shade,isWireframe);
+        float y=restingHeight(mesh,piece.sx,piece.sy,piece.sz,piece.tilt,piece.roll);
+        glPushMatrix();glTranslatef(piece.x,y,piece.z);glRotatef(piece.yaw,0,1,0);
+        glRotatef(piece.tilt,1,0,0);glRotatef(piece.roll,0,0,1);glScalef(piece.sx,piece.sy,piece.sz);
+        renderMesh(renderer,mesh,isWireframe);glPopMatrix();
     }
 }
 

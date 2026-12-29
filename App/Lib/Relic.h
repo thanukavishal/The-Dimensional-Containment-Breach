@@ -27,6 +27,7 @@ public:
 
     // Builds procedural meshes for the Mesoamerican mask, dual-rim rings, and particles.
     void init();
+    void resetAnimation();
 
     // Advances the animation: rotates rings, floats relic, and simulates ember particles.
     void update(float speedMult = 1.0f, float dt = 0.016f);
@@ -55,7 +56,7 @@ private:
 
     // Sub-component renderers
     void drawMesoamericanMask(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex, GLuint goldTex, float pulse);
-    void drawRings(MeshRenderer& renderer, bool isWireframe, GLuint goldTex = 0);
+    void drawRings(MeshRenderer& renderer, bool isWireframe, GLuint goldTex, bool energized);
     void drawUnderParticles();
     void respawnEmber(RelicEmberParticle& p, bool randomLife = false);
 
@@ -64,6 +65,9 @@ private:
     Mesh outerRingRibMesh;  // Outer accent concentric rib
     Mesh innerRingMainMesh; // Inner main ring
     Mesh innerRingRibMesh;  // Inner accent concentric rib
+    Mesh outerRingInnerTrim,innerRingOuterTrim;
+    Mesh outerRingMarks,innerRingMarks,outerRingRunes,innerRingRunes;
+    Mesh maskGoldDetails,maskEngravings,maskGem;
 
     // Mesoamerican / Aztec Carved Ritual Mask Meshes (matching reference)
     Mesh maskCoreMesh;          // Central jade face base plate

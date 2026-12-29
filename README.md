@@ -33,20 +33,68 @@ fixed-function OpenGL and procedural textures, without external assets or shader
 
 ### Mask collection and flooding trap
 
+Interior atmosphere uses dim overhead bounce, four independently flickering warm
+sources representing the paired wall sconces, subtle cool navigation fill and
+localized relic lighting. Low, slow-moving mist sits around room edges and rubble;
+the altar and podium remain readable. **M** toggles interior mist independently
+of the exterior setting, and **L** toggles warm sconce/overhead illumination.
+Mist fades as water covers the floor and returns during drainage. Collecting the
+mask removes its cool light; a new game restores it. Both scenes restore their
+OpenGL lighting state after rendering. Existing wall texture files, their loading,
+UV mapping, wall materials and wall geometry are unchanged.
+
+Sparse interior ferns, broad leaves and grass grow around the column bases and
+damp floor corners. Tapered roots wrap over the column plinths and spread low
+across the floor, with the explorer remains kept exposed. The plants share the
+exterior leaf generator with an explicit flat-floor height, while their layout
+reserves the altar, doorways and spillway approach. Vegetation adds no collision
+obstacles and is rendered before mist and water, so flooding submerges it normally.
+Interior roots and plants use cached solid/wireframe geometry; no wall textures,
+materials, UV coordinates or architecture are altered.
+
+The northwest ruin includes two differently sized fluted shaft sections with
+jagged ends and faceted exposed stone, a chipped stepped capital, and varied
+angular rubble and small chips. Debris placement is deterministic and confined
+to the existing blocked rubble footprints. Rotated fragments are placed using
+their lowest transformed vertex so they rest on the floor. Solid/wireframe ruin
+geometry is cached separately; wall texture files and wall rendering are unchanged.
+
+The central relic now has beveled jade features, carved ear accents, raised gold
+filigree and a small inset crest gem. The original `gold.jpg` texture remains on
+the nose, teeth, crest inlay, chin ornaments and added filigree. Almond eye frames
+and softer cyan pupils keep the carving visible. The two rings use engraved
+astrolabe bands with fine rim trims, scale marks and dim pulsing turquoise inlays;
+they counter-rotate slowly around different axes with gentle precession. Collecting
+the mask removes its ornamentation, gem, eyes and embers, stops the rings through
+the existing animation state, and extinguishes their energy accents. A new game
+restores the relic through the existing gameplay flow. Wall textures are unchanged.
+
 Inside, approach the edge of the central altar at normal viewing height and press
 **E** to take the mask. The mask and blue embers disappear, the rings stop, and all
 four portcullises descend. The exit becomes unavailable immediately. After the
 doors finish closing (two seconds), water begins rising from four wall outlets.
-The HUD shows possession of the mask and the water percentage; the view gains a
+The HUD shows possession of the mask and a health bar; the view gains a
 blue tint below the surface. Filling takes approximately two minutes and stops
-at the chamber ceiling. Existing altitude controls remain available.
+at the chamber ceiling, triggering a new expedition outside. Existing altitude controls remain available.
 
-Press **R** during the trap to retry from the interior entrance with the mask
-restored, doors raised and water cleared. The exterior puzzle stays solved.
-The escape mechanism is concealed by vines on the existing podium in the
+Health starts at 100% and decreases in proportion to the rising water, reaching
+zero when the chamber fills. Solving the spillway stops further health loss;
+draining does not heal damage. Health replaces the water percentage in both the
+HUD and escape puzzle panel. A full chamber automatically closes any panel and
+restarts outside at the original jungle spawn with full health, both puzzles
+reset, grass concealing the podium again, the mask restored, and water cleared.
+A brief fade-in smooths respawn. **R** during the trap also starts a fresh game
+outside (close any puzzle panel first).
+
+Flooding adds a subtle angular camera shake that builds with the water level
+and settles after the spillway is released. Player position, collision checks,
+HUD and puzzle panels remain steady. New games clear the effect immediately.
+The escape mechanism is partially concealed by tall grass around the existing podium in the
 southeast alcove (the right side when entering the chamber). Its small exposed
 cyan glow helps locate it. Approach at normal viewing height and press **E** to
-clear the vines, then **E** again to inspect the spillway.
+part the grass outward, then **E** again to inspect the spillway. Narrow blades
+grow along the sides and back, leaving the stone podium recognizable rather than
+enclosing it in solid foliage.
 
 ### Hidden spillway puzzle
 
@@ -59,14 +107,20 @@ connect. Connections must meet on both sides of each tile.
 - **Enter** tests the route and releases the spillway if the trap is active.
 - **Backspace / Escape** closes the panel. Water continues rising while inspecting.
 
+Four tapered open spouts replace the block-shaped water sources. Each has an
+oval intake, a sloped channel, raised rims and a wedge-shaped stone support.
+During flooding, water runs down the trough, arcs off its lip and meets the
+rising surface with small expanding ripples. Streams stop when the spillway is
+released and are hidden as their outlets become submerged. These changes leave
+the existing wall textures and puzzle interaction rules intact.
+
 The podium can be discovered and its channels arranged before taking the mask,
 but the pressure seal can only be released after collection. Solve before the
-room fills: a full chamber rejects the release and **R** retries the chamber.
+room fills: reaching full water starts a fresh game outside automatically.
 Success stops the inflow immediately, raises all four doors over two seconds,
 and drains the water (at most twelve seconds). The exit unlocks when the doors
 finish rising. Drainage continues outside, and returning keeps the mask collected
-and the room cleared. **R** resets both trap and channel puzzle, keeping the
-entrance puzzle solved and the podium revealed.
+and the room cleared. **R** starts a new expedition, including the entrance puzzle.
 
 ### Solving the entrance
 

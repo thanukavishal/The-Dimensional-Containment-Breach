@@ -10,6 +10,9 @@ public:
     bool busy() const { return phase != Phase::Idle; }
     float opacity() const { return fade; }
     float doorOpening() const { return door; }
+    void restart() {
+        current=Scene::Exterior;phase=Phase::FadeIn;fade=1;door=0;
+    }
 
     bool travel(bool entranceUnlocked = false, bool exitAllowed = true) {
         if (busy()) return false;

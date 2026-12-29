@@ -7,6 +7,78 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+namespace {
+void relicTriangle(Mesh& mesh,Vertex a,Vertex b,Vertex c) {
+    int i=int(mesh.vertices.size());
+    mesh.vertices.push_back(a);mesh.vertices.push_back(b);mesh.vertices.push_back(c);mesh.addFace({i,i+1,i+2});
+}
+Mesh carvedPlate(float w,float h,float d,float cut) {
+    Mesh mesh;
+    const float x[]={-w/2+cut,w/2-cut,w/2,w/2,w/2-cut,-w/2+cut,-w/2,-w/2};
+    const float y[]={-h/2,-h/2,-h/2+cut,h/2-cut,h/2,h/2,h/2-cut,-h/2+cut};
+    for(int i=0;i<8;++i) {
+        int j=(i+1)%8;
+        Vertex a={x[i]*0.91f,y[i]*0.94f,d/2,x[i]/w+0.5f,y[i]/h+0.5f};
+        Vertex b={x[j]*0.91f,y[j]*0.94f,d/2,x[j]/w+0.5f,y[j]/h+0.5f};
+        Vertex c={x[i],y[i],d/2-0.018f,a.u,a.v},e={x[j],y[j],d/2-0.018f,b.u,b.v};
+        Vertex backA={x[i],y[i],-d/2,a.u,a.v},backB={x[j],y[j],-d/2,b.u,b.v};
+        relicTriangle(mesh,{0,0,d/2,0.5f,0.5f},a,b);
+        relicTriangle(mesh,a,c,e);relicTriangle(mesh,a,e,b);
+        relicTriangle(mesh,c,backA,backB);relicTriangle(mesh,c,backB,e);
+        relicTriangle(mesh,{0,0,-d/2,0.5f,0.5f},backB,backA);
+    }
+    mesh.computeNormals();return mesh;
+}
+Mesh astrolabeBand(float inner,float outer,float halfWidth,int segments) {
+    Mesh mesh;
+    for(int i=0;i<segments;++i) {
+        float a=i*2*(float)M_PI/segments,b=(i+1)*2*(float)M_PI/segments;
+        float u=i*6.0f/segments,v=(i+1)*6.0f/segments;
+        Vertex p[8]={{inner*cosf(a),halfWidth,inner*sinf(a),u,0},{outer*cosf(a),halfWidth,outer*sinf(a),u,1},
+            {outer*cosf(b),halfWidth,outer*sinf(b),v,1},{inner*cosf(b),halfWidth,inner*sinf(b),v,0},
+            {inner*cosf(a),-halfWidth,inner*sinf(a),u,0},{outer*cosf(a),-halfWidth,outer*sinf(a),u,1},
+            {outer*cosf(b),-halfWidth,outer*sinf(b),v,1},{inner*cosf(b),-halfWidth,inner*sinf(b),v,0}};
+        relicTriangle(mesh,p[0],p[3],p[1]);relicTriangle(mesh,p[1],p[3],p[2]);
+        relicTriangle(mesh,p[4],p[5],p[7]);relicTriangle(mesh,p[5],p[6],p[7]);
+        relicTriangle(mesh,p[1],p[2],p[5]);relicTriangle(mesh,p[5],p[2],p[6]);
+        relicTriangle(mesh,p[0],p[4],p[3]);relicTriangle(mesh,p[4],p[7],p[3]);
+    }
+    mesh.computeNormals();return mesh;
+}
+void ringStroke(Mesh& mesh,float radius,float a,float radialStart,float tangentStart,float radialEnd,float tangentEnd,float width,float height) {
+    float dx=radialEnd-radialStart,dz=tangentEnd-tangentStart,len=std::hypot(dx,dz);
+    if(len<0.00001f) return;
+    float wx=-dz/len*width,wz=dx/len*width;
+    auto point=[&](float r,float t) {return Vertex{(radius+r)*cosf(a)-t*sinf(a),height,(radius+r)*sinf(a)+t*cosf(a),0,0};};
+    Vertex p=point(radialStart-wx,tangentStart-wz),q=point(radialEnd-wx,tangentEnd-wz);
+    Vertex r=point(radialEnd+wx,tangentEnd+wz),s=point(radialStart+wx,tangentStart+wz);
+    relicTriangle(mesh,p,q,r);relicTriangle(mesh,p,r,s);
+}
+void ringEngraving(Mesh& marks,Mesh& runes,float radius,float surface,int count) {
+    marks=Mesh();runes=Mesh();
+    for(int side=-1;side<=1;side+=2) for(int i=0;i<count;++i) {
+        float a=i*2*(float)M_PI/count;
+        float extent=i%4==0?0.045f:0.028f;
+        ringStroke(marks,radius,a,-extent,0,extent,0,0.004f,side*surface);
+        if(i%4==0) {
+            float y=side*(surface+0.0015f);
+            ringStroke(runes,radius,a,-0.027f,0.025f,0,0.047f,0.0035f,y);
+            ringStroke(runes,radius,a,0,0.047f,0.027f,0.025f,0.0035f,y);
+            if(i%8==0) ringStroke(runes,radius,a,0,0.025f,0,0.063f,0.0035f,y);
+        }
+    }
+    marks.computeNormals();runes.computeNormals();
+}
+void faceStroke(Mesh& mesh,float x,float y,float ex,float ey,float z,float width) {
+    float dx=ex-x,dy=ey-y,len=std::hypot(dx,dy);
+    if(len<0.00001f) return;
+    float wx=-dy/len*width,wy=dx/len*width;
+    auto point=[&](float px,float py){return Vertex{px,py,z,px*3+0.5f,py*3+0.5f};};
+    relicTriangle(mesh,point(x-wx,y-wy),point(ex-wx,ey-wy),point(ex+wx,ey+wy));
+    relicTriangle(mesh,point(x-wx,y-wy),point(ex+wx,ey+wy),point(x+wx,y+wy));
+}
+}
+
 // ==============================================================================================
 // Constructor: Relic::Relic
 // Purpose: Sets initial state for all animation variables and particles.
@@ -26,29 +98,54 @@ Relic::Relic()
 // ==============================================================================================
 void Relic::init() {
     // 1. Clean Astrolabe Rings (2 Rings with dual-rim profiles, NO floating boxes)
-    outerRingMainMesh = Mesh::createTorus(0.065f, 1.48f, 44, 18);
+    outerRingMainMesh = astrolabeBand(1.415f,1.545f,0.045f,112);
     outerRingRibMesh  = Mesh::createTorus(0.022f, 1.55f, 44, 12);
-    innerRingMainMesh = Mesh::createTorus(0.050f, 0.74f, 32, 16);
+    innerRingMainMesh = astrolabeBand(0.69f,0.79f,0.035f,88);
     innerRingRibMesh  = Mesh::createTorus(0.018f, 0.69f, 32, 12);
+    outerRingInnerTrim=Mesh::createTorus(0.012f,1.416f,64,8);
+    innerRingOuterTrim=Mesh::createTorus(0.012f,0.791f,48,8);
+    ringEngraving(outerRingMarks,outerRingRunes,1.48f,0.046f,64);
+    ringEngraving(innerRingMarks,innerRingRunes,0.74f,0.036f,40);
 
     // 2. Mesoamerican / Aztec Carved Ritual Mask Meshes (matching reference photo)
-    maskCoreMesh          = Mesh::createTexturedBox(0.58f, 0.72f, 0.24f, 1.0f, 1.0f); // Jade face base plate
+    maskCoreMesh          = carvedPlate(0.58f,0.72f,0.24f,0.065f);
     maskBrowMesh          = Mesh::createTexturedBox(0.54f, 0.11f, 0.12f, 1.0f, 1.0f); // Arched heavy brow
     maskBrowDipMesh       = Mesh::createTexturedBox(0.12f, 0.12f, 0.12f, 1.0f, 1.0f); // Center dip between brows
-    maskForeheadCrestMesh = Mesh::createTexturedBox(0.18f, 0.38f, 0.08f, 1.0f, 1.0f); // Tall central headdress crest
+    maskForeheadCrestMesh = carvedPlate(0.18f,0.38f,0.08f,0.045f);
     maskCrestInlayMesh    = Mesh::createTexturedBox(0.10f, 0.28f, 0.06f, 1.0f, 1.0f); // Golden inner relief
     maskEarFlangeMesh     = Mesh::createTexturedBox(0.16f, 0.46f, 0.14f, 1.0f, 1.0f); // Stepped temple / ear ornaments
     maskEarSpoolMesh      = Mesh::createTorus(0.025f, 0.075f, 16, 12);                // Circular ear spool medallions
     maskCheekCoilMesh     = Mesh::createTexturedBox(0.10f, 0.26f, 0.14f, 1.0f, 1.0f); // Curved jaw serpent coils
-    maskNoseBridgeMesh    = Mesh::createTexturedBox(0.10f, 0.22f, 0.14f, 1.0f, 1.0f); // High prominent nose bridge
-    maskNoseBulbMesh      = Mesh::createTexturedBox(0.18f, 0.11f, 0.15f, 1.0f, 1.0f); // Flared nose bulb & nostrils
+    maskNoseBridgeMesh    = carvedPlate(0.10f,0.22f,0.14f,0.021f);
+    maskNoseBulbMesh      = carvedPlate(0.18f,0.11f,0.15f,0.026f);
     maskEyeSocketMesh     = Mesh::createTorus(0.024f, 0.085f, 16, 12);                // Carved almond eye sockets
     maskMouthFrameMesh    = Mesh::createTexturedBox(0.38f, 0.16f, 0.07f, 1.0f, 1.0f); // Wide carved mouth opening
     maskToothMesh         = Mesh::createTexturedBox(0.045f, 0.045f, 0.035f, 1.0f, 1.0f);// Carved teeth
     maskChinPlinthMesh    = Mesh::createTexturedBox(0.30f, 0.20f, 0.18f, 1.0f, 1.0f); // Stepped tapering chin plinth
     maskChinFluteMesh     = Mesh::createTexturedBox(0.05f, 0.18f, 0.04f, 1.0f, 1.0f); // Vertical grooved flutes on chin
+    maskGoldDetails=Mesh();maskEngravings=Mesh();
+    for(int side=-1;side<=1;side+=2) {
+        faceStroke(maskGoldDetails,side*0.205f,0.225f,side*0.08f,0.245f,0.197f,0.008f);
+        faceStroke(maskGoldDetails,side*0.222f,-0.11f,side*0.235f,-0.265f,0.199f,0.007f);
+        faceStroke(maskGoldDetails,side*0.235f,-0.265f,side*0.13f,-0.325f,0.165f,0.007f);
+        for(int mark=0;mark<4;++mark) {
+            float y=-0.14f+mark*0.085f;
+            faceStroke(maskEngravings,side*0.345f,y,side*0.39f,y+0.028f,0.116f,0.004f);
+        }
+    }
+    maskGoldDetails.computeNormals();maskEngravings.computeNormals();
+    maskGem=Mesh();
+    Vertex tip={0,0.51f,0.165f,0.5f,0.5f};
+    Vertex rim[]={{0,0.555f,0.144f,0.5f,1},{-0.024f,0.51f,0.144f,0,0.5f},{0,0.465f,0.144f,0.5f,0},{0.024f,0.51f,0.144f,1,0.5f}};
+    for(int i=0;i<4;++i) relicTriangle(maskGem,tip,rim[i],rim[(i+1)%4]);
+    maskGem.computeNormals();
 
-    // 3. Initialize circular blue glowing ember particles
+    resetAnimation();
+}
+
+void Relic::resetAnimation() {
+    rotRing1=0;rotRing3=0;floatTimer=0;ringSpeedMult=1;
+    // Restart only animation/particles; keep the generated geometry and textures.
     for (int i = 0; i < NUM_EMBERS; ++i) {
         respawnEmber(embers[i], true);
     }
@@ -99,13 +196,10 @@ void Relic::update(float speedMult, float dt) {
     if (dt > 0.1f) dt = 0.1f;
 
     // Rings rotation
-    rotRing1 += 0.8f * speedMult;
-    rotRing3 += 1.1f * speedMult;
+    rotRing1 = fmodf(rotRing1+0.28f*speedMult+360.0f,360.0f);
+    rotRing3 = fmodf(rotRing3-0.42f*speedMult+360.0f,360.0f);
 
-    if (rotRing1 >= 360.0f) rotRing1 -= 360.0f;
-    if (rotRing3 >= 360.0f) rotRing3 -= 360.0f;
-
-    floatTimer += 0.035f * speedMult;
+    floatTimer += 0.018f * speedMult;
 
     // Update circular blue ember particles
     for (int i = 0; i < NUM_EMBERS; ++i) {
@@ -262,21 +356,30 @@ void Relic::resetEmission() {
 // Method: Relic::drawRings
 // Purpose: Renders the 2 clean rotating astrolabe rings without any floating box clasps.
 // ==============================================================================================
-void Relic::drawRings(MeshRenderer& renderer, bool isWireframe, GLuint goldTex) {
-    setBronzeRelicMaterial(goldTex, isWireframe);
-
-    // 1. Outer Torus Ring Assembly (rotates about X axis)
-    glPushMatrix();
-    glRotatef(rotRing1, 1.0f, 0.0f, 0.0f);
-    renderMesh(renderer, outerRingMainMesh, isWireframe);
-    renderMesh(renderer, outerRingRibMesh, isWireframe);
+void Relic::drawRings(MeshRenderer& renderer, bool isWireframe, GLuint goldTex,bool energized) {
+    auto assembly=[&](const Mesh& band,const Mesh& rib,const Mesh& trim,const Mesh& marks,const Mesh& runes,float radius,float surface) {
+        setBronzeRelicMaterial(goldTex,isWireframe);resetEmission();
+        renderMesh(renderer,band,isWireframe);renderMesh(renderer,rib,isWireframe);renderMesh(renderer,trim,isWireframe);
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
+        glDisable(GL_TEXTURE_2D);glDisable(GL_LIGHTING);glDisable(GL_CULL_FACE);
+        glColor3f(0.095f,0.13f,0.105f);renderMesh(renderer,marks,isWireframe);
+        float pulse=energized?(0.34f+0.08f*sinf(floatTimer*1.3f)):0.10f;
+        glColor3f(0.10f,pulse*0.84f,pulse);renderMesh(renderer,runes,isWireframe);
+        if(energized && !isWireframe) {
+            // A pair of tiny lights tracks around the engraved band, attached to its surface.
+            for(int i=0;i<2;++i) {
+                float a=floatTimer*0.42f+i*(float)M_PI;
+                glPushMatrix();glTranslatef(radius*cosf(a),surface+0.008f,radius*sinf(a));
+                glColor3f(0.20f,0.66f,0.74f);glutSolidSphere(0.013f,8,6);glPopMatrix();
+            }
+        }
+        glPopAttrib();
+    };
+    glPushMatrix();glRotatef(rotRing1,1,0,0);glRotatef(floatTimer*4,0,1,0);
+    assembly(outerRingMainMesh,outerRingRibMesh,outerRingInnerTrim,outerRingMarks,outerRingRunes,1.48f,0.046f);
     glPopMatrix();
-
-    // 2. Inner Torus Ring Assembly (rotates about diagonal X-Z axis)
-    glPushMatrix();
-    glRotatef(rotRing3, 0.707f, 0.0f, 0.707f);
-    renderMesh(renderer, innerRingMainMesh, isWireframe);
-    renderMesh(renderer, innerRingRibMesh, isWireframe);
+    glPushMatrix();glRotatef(rotRing3,0.707f,0,0.707f);glRotatef(-floatTimer*6,0,1,0);
+    assembly(innerRingMainMesh,innerRingRibMesh,innerRingOuterTrim,innerRingMarks,innerRingRunes,0.74f,0.036f);
     glPopMatrix();
 }
 
@@ -318,7 +421,8 @@ void Relic::drawMesoamericanMask(MeshRenderer& renderer, bool isWireframe, GLuin
     setAntiqueGoldMaterial(goldTex, isWireframe);
     for (int side = -1; side <= 1; side += 2) {
         glPushMatrix();
-        glTranslatef(side * 0.28f, 0.40f, 0.08f);
+        glTranslatef(side * 0.36f, 0.12f, 0.14f);
+        glRotatef(90,1,0,0);
         renderMesh(renderer, maskEarSpoolMesh, isWireframe);
         glPopMatrix();
     }
@@ -401,6 +505,18 @@ void Relic::drawMesoamericanMask(MeshRenderer& renderer, bool isWireframe, GLuin
     renderMesh(renderer, maskNoseBulbMesh, isWireframe);
     glPopMatrix();
 
+    // Raised filigree uses the original gold texture, just like the existing nose and teeth.
+    setAntiqueGoldMaterial(goldTex,isWireframe);
+    renderMesh(renderer,maskGoldDetails,isWireframe);
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glDisable(GL_TEXTURE_2D);
+    GLfloat grooves[]={0.055f,0.105f,0.085f,1};
+    glMaterialfv(GL_FRONT_AND_BACK,GL_AMBIENT_AND_DIFFUSE,grooves);
+    renderMesh(renderer,maskEngravings,isWireframe);
+    glPopAttrib();
+    setCoreEnergyMaterial(0.20f+0.05f*sinf(floatTimer*1.6f));
+    renderMesh(renderer,maskGem,isWireframe);resetEmission();
+
     // ------------------------------------------------------------------------------------------
     // C. CARVED ALMOND EYE SOCKETS & INTENSE CYAN EYE GLOWS
     // ------------------------------------------------------------------------------------------
@@ -419,29 +535,30 @@ void Relic::drawMesoamericanMask(MeshRenderer& renderer, bool isWireframe, GLuin
 
         // Almond jade eye frame
         setJadeRelicMaterial(stoneTex, isWireframe);
+        glPushMatrix();glRotatef(90,1,0,0);glScalef(1,1,0.62f);
         renderMesh(renderer, maskEyeSocketMesh, isWireframe);
+        glPopMatrix();
 
         // 1. Solid glowing pupil core sphere inside socket
-        setCoreEnergyMaterial(pulse);
+        setCoreEnergyMaterial(pulse*0.56f);
         glPushMatrix();
-        GLUquadric* q = gluNewQuadric();
-        gluSphere(q, 0.045, 14, 14);
-        gluDeleteQuadric(q);
+        glutSolidSphere(0.028,14,12);
         glPopMatrix();
         resetEmission();
 
-        // 2. Soft Circular Eye Glow Flare (Radial feathered TRIANGLE_FAN, NO square corners)
+        // 2. Restrained eye flare; keep the carved sockets and gold details readable.
+        if(!isWireframe) {
         glDisable(GL_LIGHTING);
         glDisable(GL_TEXTURE_2D);
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE);
         glDepthMask(GL_FALSE);
 
-        float flareRadius = 0.12f + 0.02f * sinf(floatTimer * 4.0f);
+        float flareRadius = 0.075f + 0.008f * sinf(floatTimer * 1.6f);
 
         glBegin(GL_TRIANGLE_FAN);
         // Center vertex: full brightness & alpha
-        glColor4f(0.20f * pulse, 0.85f * pulse, 1.0f * pulse, 0.65f * pulse);
+        glColor4f(0.20f * pulse, 0.85f * pulse, 1.0f * pulse, 0.25f * pulse);
         glVertex3f(0.0f, 0.0f, 0.02f);
 
         // Perimeter circle vertices: feathered alpha = 0.0 creates a smooth circular glow disc
@@ -458,6 +575,7 @@ void Relic::drawMesoamericanMask(MeshRenderer& renderer, bool isWireframe, GLuin
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
         glEnable(GL_LIGHTING);
+        }
 
         glPopMatrix();
     }
@@ -524,21 +642,22 @@ void Relic::drawUnderParticles() {
 // Purpose: Master draw call for the complete relic.
 // ==============================================================================================
 void Relic::draw(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex, GLuint goldTex, bool maskCollected) {
+    glPushAttrib(GL_ALL_ATTRIB_BITS);glEnable(GL_NORMALIZE);
     float floatingY = getCurrentFloatingY();
     float pulse = 0.85f + 0.15f * sinf(floatTimer * 3.0f);
-
-    // 1. Draw circular blue glowing embers rising from altar and spreading around mask (world space)
-    if (!maskCollected) drawUnderParticles();
 
     // 2. Draw floating relic assembly (rings + Mesoamerican mask)
     glPushMatrix();
     glTranslatef(0.0f, floatingY, 0.0f);
 
     // Draw the 2 clean dual-rim rings (textured with goldTex)
-    drawRings(renderer, isWireframe, goldTex);
+    drawRings(renderer, isWireframe, goldTex,!maskCollected);
 
     // Draw the Mesoamerican carved jade/gold ritual mask (textured with stoneTex and goldTex)
     if (!maskCollected) drawMesoamericanMask(renderer, isWireframe, stoneTex, goldTex, pulse);
 
     glPopMatrix();
+    // Composite the transparent embers after opaque mask/ring geometry for correct occlusion.
+    if(!maskCollected && !isWireframe) drawUnderParticles();
+    glPopAttrib();
 }

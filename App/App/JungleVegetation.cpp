@@ -63,8 +63,8 @@ void JungleVegetation::stem(Point a,Point b,float width,Color color) {
     triangle({a.x,a.y,a.z-width},{a.x,a.y,a.z+width},b,color);
 }
 
-void JungleVegetation::fern(float x,float z,float size,float yaw,int seed) {
-    float y=JungleTerrain::height(x,z)-0.025f;
+void JungleVegetation::fern(float x,float z,float size,float yaw,int seed,float groundY) {
+    float y=groundY-0.025f;
     Color green={0.15f,0.34f+randomValue(seed)*0.09f,0.08f};
     for(int frond=0;frond<8;++frond) {
         float angle=yaw+frond*2*PI/8+randomValue(seed+frond)*0.25f;
@@ -89,8 +89,8 @@ void JungleVegetation::fern(float x,float z,float size,float yaw,int seed) {
     }
 }
 
-void JungleVegetation::broadleaf(float x,float z,float size,float yaw,int seed) {
-    float y=JungleTerrain::height(x,z)-0.025f;
+void JungleVegetation::broadleaf(float x,float z,float size,float yaw,int seed,float groundY) {
+    float y=groundY-0.025f;
     for(int leaf=0;leaf<6;++leaf) {
         float angle=yaw+leaf*2.4f;
         float reach=size*(0.7f+0.3f*randomValue(seed+leaf));
@@ -108,8 +108,8 @@ void JungleVegetation::broadleaf(float x,float z,float size,float yaw,int seed) 
     }
 }
 
-void JungleVegetation::grass(float x,float z,float size,int seed) {
-    float y=JungleTerrain::height(x,z)-0.02f;
+void JungleVegetation::grass(float x,float z,float size,int seed,float groundY) {
+    float y=groundY-0.02f;
     for(int leaf=0;leaf<7;++leaf) {
         float a=randomValue(seed+leaf*13)*2*PI;
         float height=size*(0.65f+randomValue(seed+leaf*31)*0.55f);
@@ -154,9 +154,10 @@ void JungleVegetation::init(const std::vector<Anchor>& trees) {
         for(const auto& tree:trees) if(std::hypot(x-tree.x,z-tree.z)<tree.size*0.65f+radius*0.45f) {trunk=true;break;}
         if(trunk) continue;
         float yaw=randomValue(candidate+291)*2*PI;
-        if(kind<2) fern(x,z,size,yaw,candidate+800);
-        else if(kind<4) broadleaf(x,z,size,yaw,candidate+100);
-        else grass(x,z,size,candidate+400);
+        float ground=JungleTerrain::height(x,z);
+        if(kind<2) fern(x,z,size,yaw,candidate+800,ground);
+        else if(kind<4) broadleaf(x,z,size,yaw,candidate+100,ground);
+        else grass(x,z,size,candidate+400,ground);
     }
     // Variable-length strands hang at canopy edges rather than forming a uniform curtain.
     for(size_t tree=0;tree<trees.size();++tree) for(int strand=0;strand<3;++strand) {
@@ -171,6 +172,28 @@ void JungleVegetation::init(const std::vector<Anchor>& trees) {
         int seed=strand*71+side+401;
         float x=side*(5.4f+strand*0.62f);
         vine({x,7.55f,-8.62f,1.15f},2.6f+randomValue(seed)*2.7f,seed);
+    }
+}
+
+void JungleVegetation::reeds(float x,float z,float size,float yaw,int seed,float groundY,bool parted) {
+    for(int leaf=0;leaf<8;++leaf) {
+        float a=yaw+(randomValue(seed+leaf*17)-0.5f)*1.9f;
+        float h=size*(0.78f+randomValue(seed+leaf*31)*0.28f);
+        float lean=parted?0.75f:0.19f;
+        Point base={x+0.055f*cosf(a),groundY+0.012f,z+0.055f*sinf(a)};
+        Point bend={x+cosf(a)*h*lean,groundY+h*(parted?0.59f:0.88f),z+sinf(a)*h*lean};
+        Point tip={x+cosf(a)*h*(parted?0.90f:0.28f),groundY+h*(parted?0.39f:1.0f),z+sinf(a)*h*(parted?0.90f:0.28f)};
+        blade(base,bend,tip,0.030f+0.006f*(leaf%3),{0.18f+0.02f*(leaf%3),0.34f+0.025f*(leaf%4),0.09f},5);
+    }
+}
+
+void JungleVegetation::initFloorPlants(const std::vector<FloorPlant>& plants) {
+    vertices.clear();
+    for(const auto& plant:plants) {
+        if(plant.kind==0) fern(plant.x,plant.z,plant.size,plant.yaw,plant.seed,plant.y);
+        else if(plant.kind==1) broadleaf(plant.x,plant.z,plant.size,plant.yaw,plant.seed,plant.y);
+        else if(plant.kind==2) grass(plant.x,plant.z,plant.size,plant.seed,plant.y);
+        else reeds(plant.x,plant.z,plant.size,plant.yaw,plant.seed,plant.y,plant.kind==4);
     }
 }
 

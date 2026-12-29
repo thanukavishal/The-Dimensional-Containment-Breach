@@ -3,6 +3,7 @@
 #include "../App/App/TempleTrap.h"
 #include "../App/App/EscapePuzzle.h"
 #include "../App/App/JungleTerrain.h"
+#include "../App/App/FloodShake.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -97,9 +98,11 @@ int main() {
         previous=trap.waterHeight();
     }
     check(trap.phase()==TempleTrap::Phase::Full && trap.fillFraction()==1,"full chamber caps water");
+    check(trap.fatal() && trap.healthFraction()==0,"full chamber is fatal with zero health");
     trap.reset();
     check(!trap.collected() && !trap.exitLocked() && trap.waterHeight()==0 && trap.doorY()==12,"retry restores mask, doors and dry chamber");
     check(trap.collect(),"retry permits collection again");
+    check(trap.healthFraction()==1 && !trap.fatal(),"new attempt begins at full health");
     TempleTrap fast,slow;
     fast.collect(); slow.collect();
     for(int i=0;i<101;++i) {fast.update(0.02f);slow.update(0.02f);}
@@ -144,17 +147,42 @@ int main() {
     check(!drain.release(),"dormant trap cannot release");
     drain.collect(); for(int i=0;i<602;++i) drain.update(0.1f);
     float beforeDrain=drain.waterHeight();
+    float savedHealth=drain.healthFraction();
+    check(std::fabs(savedHealth-(1-beforeDrain/TempleTrap::MAX_WATER))<0.001f,"rising water reduces health proportionally");
     check(drain.release() && !drain.release(),"spillway releases exactly once");
     check(drain.exitLocked(),"exit waits for door to lift");
     for(int i=0;i<21;++i) drain.update(0.1f);
     check(!drain.exitLocked() && drain.waterHeight()<beforeDrain && drain.doorY()==12,"opening restores exit while water drains");
     for(int i=0;i<200;++i) drain.update(0.1f);
     check(drain.phase()==TempleTrap::Phase::Cleared && drain.waterHeight()==0 && drain.collected(),"drain finishes dry with mask retained");
+    check(drain.healthFraction()==savedHealth && !drain.fatal(),"solving stops damage without restoring lost health");
     check(!drain.collect() && !drain.release(),"cleared trap cannot retrigger");
     TempleTrap tooLate; tooLate.collect();
     for(int i=0;i<1300;++i) tooLate.update(0.1f);
     check(tooLate.phase()==TempleTrap::Phase::Full && !tooLate.release(),"full chamber rejects late solution");
     tooLate.reset(); check(tooLate.collect() && tooLate.release(),"retry permits another escape attempt");
+    SceneManager restartScene;
+    restartScene.travel(true);
+    for(int i=0;i<200;++i) restartScene.update(0.016f);
+    restartScene.travel(true,true); // An in-progress transition must also be cancelled safely.
+    restartScene.restart();
+    check(restartScene.scene()==Scene::Exterior && restartScene.doorOpening()==0 && restartScene.opacity()==1,"new game returns outside with closed entrance and black fade");
+    int restartSwitches=0;
+    for(int i=0;i<100;++i) if(restartScene.update(0.016f)) ++restartSwitches;
+    check(!restartScene.busy() && restartSwitches==0 && restartScene.opacity()==0,"respawn fade never fires a travel-spawn callback");
+    check(!restartScene.travel(),"fresh exterior rejects entry without solving entrance again");
+    FloodShake shake;
+    auto still=shake.offset();check(still.yaw==0 && still.pitch==0 && still.roll==0,"camera starts steady");
+    for(int i=0;i<600;++i) {
+        shake.update(0.016f,true,i/599.0f);
+        auto motion=shake.offset();
+        check(std::fabs(motion.yaw)<=0.281f && std::fabs(motion.pitch)<=0.221f && std::fabs(motion.roll)<=0.101f,"flood shake stays within restrained angular bounds");
+    }
+    for(int i=0;i<500;++i) shake.update(0.016f,false,1);
+    auto settled=shake.offset();
+    check(std::fabs(settled.yaw)+std::fabs(settled.pitch)+std::fabs(settled.roll)<0.00001f,"solving lets camera shake settle");
+    shake.update(0.1f,true,1);shake.reset();
+    auto fresh=shake.offset();check(fresh.yaw==0 && fresh.pitch==0 && fresh.roll==0,"new game clears camera shake immediately");
     for(int step=0;step<=300;++step) {
         float z=-8+step*0.1f;
         float x=JungleTerrain::pathCenter(z);
@@ -175,5 +203,5 @@ int main() {
         check(std::isfinite(h) && h>-0.2f && h<1.1f,"terrain height bounded and finite");
         check(std::fabs(JungleTerrain::height(x+0.01f,float(z))-h)<0.02f,"camera ground following has no abrupt steps");
     }
-    std::printf("PASS: terrain bounds, level approaches, cliff collision, gameplay and 262144 channel arrangements (%d valid routes).\n",validRoutes);
+    std::printf("PASS: health, flood failure, respawn fade, camera shake, terrain and 262144 channel arrangements (%d valid routes).\n",validRoutes);
 }

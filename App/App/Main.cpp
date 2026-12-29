@@ -18,6 +18,9 @@
 #include "TempleTrap.h"
 #include "WaterRenderer.h"
 #include "JungleAtmosphere.h"
+#include "TempleAtmosphere.h"
+#include "TempleVegetation.h"
+#include "FloodShake.h"
 
 MeshRenderer renderer;
 TempleRoom templeRoom;
@@ -26,12 +29,16 @@ Props props;
 Camera camera(0.0f, 2.0f, 16.0f, 0.0f);
 JungleEnvironment jungle;
 JungleAtmosphere atmosphere;
+TempleAtmosphere templeAtmosphere;
+TempleVegetation templeVegetation;
 SceneManager scenes;
 EntrancePuzzle entrancePuzzle;
 TempleTrap trap;
 EscapePuzzle escapePuzzle;
 bool podiumRevealed=false;
 float waterTime=0;
+FloodShake floodShake;
+float respawnNotice=0;
 
 bool nearMask() {
     return scenes.scene()==Scene::Interior && !trap.collected() && TempleTrap::nearAltar(camera.getX(),camera.getY(),camera.getZ());
@@ -82,7 +89,7 @@ void drawOverlay() {
     }
     panel(16,windowHeight-77.0f,410,61,0.72f);
     text(30,windowHeight-39.0f,scenes.scene()==Scene::Exterior ? "THE LOST SANCTUARY / Jungle approach" : "THE LOST SANCTUARY / Inner chamber");
-    text(30,windowHeight-60.0f,inside?"WASD move | Arrows turn / altitude | Space wireframe":"WASD move | Arrows turn / altitude | M mist | Space wireframe");
+    text(30,windowHeight-60.0f,inside?"WASD move | Arrows turn/fly | L light | M mist | Space wire":"WASD move | Arrows turn / altitude | M mist | Space wireframe");
     if (!scenes.busy()) {
         panel(16,18,410,38,0.72f);
         const char* prompt = scenes.scene()==Scene::Exterior ? "Follow the path. Look for the carved clue and stone lock." : "Explore the chamber. Return to the south doorway to leave.";
@@ -91,25 +98,31 @@ void drawOverlay() {
         if(nearClue()) prompt="[E] Read the weathered inscription";
         if(inside && trap.exitLocked()) prompt=nearDoor()?"The stone doors are sealed. The exit is blocked.":"Find the glowing mechanism hidden in the side alcove.";
         if(inside && trap.phase()==TempleTrap::Phase::Cleared) prompt=nearDoor()?"[E] Escape with the mask":"Spillway released. Return to the south doorway to escape.";
-        if(nearEscapePodium()) prompt=podiumRevealed?"[E] Inspect the emergency spillway channels":"[E] Clear the vines from the glowing podium";
+        if(nearEscapePodium()) prompt=podiumRevealed?"[E] Inspect the emergency spillway channels":"[E] Part the tall grass around the podium";
         if(nearMask()) prompt="[E] Take the ritual mask from the altar";
+        if(!inside && respawnNotice>0) prompt="Chamber flooded. New expedition - find the entrance again.";
         text(30,33,prompt);
     }
-    if(inside && trap.collected()) {
+    {
         panel(16,windowHeight-169.0f,410,82,0.84f);
-        const char* status=trap.phase()==TempleTrap::Phase::Sealing ? "MASK ACQUIRED / The stone doors are closing!" : "MASK ACQUIRED / Doors locked - water rising";
-        if(trap.phase()==TempleTrap::Phase::Full) status="MASK ACQUIRED / Chamber flooded";
+        const char* status=inside?"EXPEDITION / Explore the chamber":"EXPEDITION / Jungle approach";
+        if(trap.phase()==TempleTrap::Phase::Sealing) status="MASK ACQUIRED / The stone doors are closing!";
+        if(trap.phase()==TempleTrap::Phase::Flooding) status="MASK ACQUIRED / Doors locked - find the spillway";
         if(trap.phase()==TempleTrap::Phase::Draining) status="SPILLWAY RELEASED / Draining - doors opening";
         if(trap.phase()==TempleTrap::Phase::Cleared) status="MASK SECURED / Chamber drained - exit open";
         text(30,windowHeight-110.0f,status);
-        char waterStatus[80];
-        snprintf(waterStatus,sizeof(waterStatus),"Water: %.0f%%    |    R: reset this chamber",trap.fillFraction()*100);
-        text(30,windowHeight-131.0f,waterStatus);
+        float health=trap.healthFraction();
+        char healthStatus[80];
+        snprintf(healthStatus,sizeof(healthStatus),"Health: %d%%%s",int(ceilf(health*100)),trap.collected()?"    |    R: new game":"");
+        text(30,windowHeight-131.0f,healthStatus);
         glColor4f(0.08f,0.14f,0.15f,1); glBegin(GL_QUADS);
         glVertex2f(30,windowHeight-154.0f); glVertex2f(410,windowHeight-154.0f);
         glVertex2f(410,windowHeight-144.0f); glVertex2f(30,windowHeight-144.0f); glEnd();
-        glColor4f(0.15f,0.65f,0.77f,1); glBegin(GL_QUADS);
-        float right=30+380*trap.fillFraction();
+        if(health<0.25f) glColor4f(0.85f,0.18f,0.12f,1);
+        else if(health<0.55f) glColor4f(0.90f,0.61f,0.15f,1);
+        else glColor4f(0.24f,0.73f,0.39f,1);
+        glBegin(GL_QUADS);
+        float right=30+380*health;
         glVertex2f(30,windowHeight-154.0f); glVertex2f(right,windowHeight-154.0f);
         glVertex2f(right,windowHeight-144.0f); glVertex2f(30,windowHeight-144.0f); glEnd();
     }
@@ -121,7 +134,18 @@ void drawOverlay() {
 }
 
 bool isWireframe = false; // Toggled by [SPACEBAR]: switches between solid filled and wireframe rendering
-bool isTorchOn = true;    // Toggled by [L]: switches dynamic ceiling torchlight on and off
+bool isTorchOn = true;    // [L] toggles the interior's warm overhead and sconce lighting.
+
+void startNewGame(bool flooded) {
+    trap.reset();entrancePuzzle=EntrancePuzzle();escapePuzzle.reset();
+    podiumRevealed=false;puzzleView=PuzzleView::None;
+    waterTime=0;floodShake.reset();
+    relic.resetAnimation();props.resetParticles();
+    templeRoom.setPortcullisY(trap.doorY());
+    scenes.restart();camera.setPosition(0,2,16);camera.setYaw(0);
+    isWireframe=false;isTorchOn=true;
+    respawnNotice=flooded?5.0f:0;
+}
 
 // ==============================================================================================
 // Function: loadTexture
@@ -164,38 +188,6 @@ void loadAllTextures() {
 }
 
 // ==============================================================================================
-// Function: updateTorchLight
-//     flicker = 0.88 + 0.08 * sin(6.0 * t) + 0.04 * cos(13.0 * t)
-// ==============================================================================================
-void updateTorchLight() {
-    // If the user toggled torch light off with [L], disable the light source entirely
-    if (!isTorchOn) {
-        glDisable(GL_LIGHT0);
-        return;
-    }
-    glEnable(GL_LIGHT0);
-
-    float floatTimer = waterTime; // Keep fire flicker alive after the relic stops.
-    // Chaotic flame flicker formula combining two out-of-phase trigonometric waves
-    float flicker = 0.88f + 0.08f * sinf(6.0f * floatTimer) + 0.04f * cosf(13.0f * floatTimer);
-
-    // Light source 3D position: hanging from the central ceiling at (0, 6.5, 0)
-    GLfloat lightPos[] = { 0.0f, 6.5f, 0.0f, 1.0f };
-    // Warm golden-orange firelight (Red=0.95, Green=0.72, Blue=0.38)
-    GLfloat lightDiffuse[] = { 0.95f * flicker, 0.72f * flicker, 0.38f * flicker, 1.0f };
-    // Low ambient background fill
-    GLfloat lightAmbient[] = { 0.22f, 0.18f, 0.12f, 1.0f };
-    // Specular highlight intensity
-    GLfloat lightSpecular[] = { 0.75f * flicker, 0.75f * flicker, 0.75f * flicker, 1.0f };
-
-    // Send light properties
-    glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
-    glLightfv(GL_LIGHT0, GL_DIFFUSE, lightDiffuse);
-    glLightfv(GL_LIGHT0, GL_AMBIENT, lightAmbient);
-    glLightfv(GL_LIGHT0, GL_SPECULAR, lightSpecular);
-}
-
-// ==============================================================================================
 // Function: init
 // ==============================================================================================
 void init() {
@@ -213,6 +205,8 @@ void init() {
     props.init();
     jungle.init();
     atmosphere.init();
+    templeAtmosphere.init();
+    templeVegetation.init();
     lastUpdateTime = glutGet(GLUT_ELAPSED_TIME);
 
     // Register props (fallen column, rubble, rune pedestal) with TempleRoom collision system
@@ -225,6 +219,8 @@ void init() {
 // ==============================================================================================
 void drawTempleEnvironment() {
     templeRoom.draw(renderer, isWireframe);
+    WaterRenderer::drawSources(isWireframe);
+    templeVegetation.draw(isWireframe);
     relic.draw(renderer, isWireframe, templeRoom.getTextures().relic, templeRoom.getTextures().gold, trap.collected());
     props.drawAll(renderer, isWireframe, waterTime);
     PuzzleRenderer::drawEscapeWorld(escapePuzzle,podiumRevealed,isWireframe);
@@ -245,6 +241,10 @@ void display() {
     glLoadIdentity(); // Reset matrix to identity (origin)
 
     // 1. Position and orient the camera view
+    if(!outside) {
+        auto shake=floodShake.offset();
+        glRotatef(shake.roll,0,0,1);glRotatef(shake.pitch,1,0,0);glRotatef(shake.yaw,0,1,0);
+    }
     camera.apply();
 
     // 2. Update dynamic flickering ceiling light and relic mask illumination light
@@ -257,12 +257,13 @@ void display() {
         atmosphere.draw(camera.getX(),camera.getY(),camera.getZ(),camera.getYaw(),isWireframe);
         glPopAttrib();
     } else {
-        glDisable(GL_FOG);
-        updateTorchLight();
+        glPushAttrib(GL_ALL_ATTRIB_BITS);
         if(!trap.collected()) relic.updateLight();
-        else glDisable(GL_LIGHT1);
+        templeAtmosphere.lighting(waterTime,isTorchOn,!trap.collected(),isWireframe);
         drawTempleEnvironment();
+        templeAtmosphere.drawMist(camera.getX(),camera.getY(),camera.getZ(),camera.getYaw(),waterTime,trap.waterHeight(),isWireframe);
         WaterRenderer::draw(trap,waterTime,isWireframe);
+        glPopAttrib();
     }
     drawOverlay();
 
@@ -277,10 +278,13 @@ void update(int value) {
     int now = glutGet(GLUT_ELAPSED_TIME);
     float dt = (std::min)(0.1f, (std::max)(0.0f, (now-lastUpdateTime)/1000.0f));
     lastUpdateTime = now;
+    respawnNotice=(std::max)(0.0f,respawnNotice-dt);
     entrancePuzzle.update(dt);
     if(scenes.scene()==Scene::Exterior) atmosphere.update(dt);
     // Drainage continues after the player leaves, preserving a consistent room on return.
     trap.update(dt);
+    if(trap.fatal()) startNewGame(true);
+    floodShake.update(dt,scenes.scene()==Scene::Interior && trap.phase()==TempleTrap::Phase::Flooding,trap.fillFraction());
     templeRoom.setPortcullisY(trap.doorY());
     if (scenes.update(dt)) {
         if(scenes.scene()==Scene::Interior) { camera.setPosition(0,2,9.4f); camera.setYaw(0); }
@@ -334,9 +338,7 @@ void keyboard(unsigned char key, int x, int y) {
     if (key == 27) exit(0);
     if (scenes.busy()) return;
     if((key=='r' || key=='R') && scenes.scene()==Scene::Interior && trap.collected()) {
-        trap.reset(); escapePuzzle.reset(); waterTime=0;
-        templeRoom.setPortcullisY(trap.doorY());
-        camera.setPosition(0,2,9.4f); camera.setYaw(0);
+        startNewGame(false);
         glutPostRedisplay(); return;
     }
     if(key=='e' || key=='E') {
@@ -368,11 +370,12 @@ void keyboard(unsigned char key, int x, int y) {
     switch (key) {
     case 'm': case 'M':
         if(scenes.scene()==Scene::Exterior) atmosphere.toggleMist();
+        else templeAtmosphere.toggleMist();
         break;
     case ' ': // Spacebar: toggle between wireframe mode and solid textured mode
         isWireframe = !isWireframe;
         break;
-    case 'l': case 'L': // 'L' key: toggle dynamic torchlight on and off
+    case 'l': case 'L': // Toggle warm interior lighting; retain navigation fill and relic light.
         isTorchOn = !isTorchOn;
         break;
     case 27: // ASCII 27 is the Escape key: quit application

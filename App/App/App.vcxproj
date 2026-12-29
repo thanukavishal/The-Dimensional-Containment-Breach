@@ -156,10 +156,13 @@
     <ClInclude Include="JungleTerrain.h" />
     <ClInclude Include="JungleVegetation.h" />
     <ClInclude Include="JungleAtmosphere.h" />
+    <ClInclude Include="TempleAtmosphere.h" />
+    <ClInclude Include="TempleVegetation.h" />
     <ClInclude Include="SceneManager.h" />
     <ClInclude Include="EntrancePuzzle.h" />
     <ClInclude Include="PuzzleRenderer.h" />
     <ClInclude Include="TempleTrap.h" />
+    <ClInclude Include="FloodShake.h" />
     <ClInclude Include="EscapePuzzle.h" />
     <ClInclude Include="WaterRenderer.h" />
   </ItemGroup>
@@ -168,6 +171,8 @@
     <ClCompile Include="JungleEnvironment.cpp" />
     <ClCompile Include="JungleVegetation.cpp" />
     <ClCompile Include="JungleAtmosphere.cpp" />
+    <ClCompile Include="TempleAtmosphere.cpp" />
+    <ClCompile Include="TempleVegetation.cpp" />
     <ClCompile Include="PuzzleRenderer.cpp" />
     <ClCompile Include="WaterRenderer.cpp" />
     <ClCompile Include="Main.cpp" />

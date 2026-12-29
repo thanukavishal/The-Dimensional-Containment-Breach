@@ -19,10 +19,13 @@
     <ClInclude Include="JungleTerrain.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="JungleVegetation.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="JungleAtmosphere.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TempleAtmosphere.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TempleVegetation.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="SceneManager.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="EntrancePuzzle.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PuzzleRenderer.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="TempleTrap.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="FloodShake.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="EscapePuzzle.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="WaterRenderer.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Camera.h">
@@ -33,6 +36,8 @@
     <ClCompile Include="JungleEnvironment.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="JungleVegetation.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="JungleAtmosphere.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TempleAtmosphere.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="TempleVegetation.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="PuzzleRenderer.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="WaterRenderer.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Camera.cpp">
