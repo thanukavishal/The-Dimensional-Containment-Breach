@@ -523,12 +523,12 @@ void Relic::drawUnderParticles() {
 // Method: Relic::draw
 // Purpose: Master draw call for the complete relic.
 // ==============================================================================================
-void Relic::draw(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex, GLuint goldTex) {
+void Relic::draw(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex, GLuint goldTex, bool maskCollected) {
     float floatingY = getCurrentFloatingY();
     float pulse = 0.85f + 0.15f * sinf(floatTimer * 3.0f);
 
     // 1. Draw circular blue glowing embers rising from altar and spreading around mask (world space)
-    drawUnderParticles();
+    if (!maskCollected) drawUnderParticles();
 
     // 2. Draw floating relic assembly (rings + Mesoamerican mask)
     glPushMatrix();
@@ -538,7 +538,7 @@ void Relic::draw(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex, GLui
     drawRings(renderer, isWireframe, goldTex);
 
     // Draw the Mesoamerican carved jade/gold ritual mask (textured with stoneTex and goldTex)
-    drawMesoamericanMask(renderer, isWireframe, stoneTex, goldTex, pulse);
+    if (!maskCollected) drawMesoamericanMask(renderer, isWireframe, stoneTex, goldTex, pulse);
 
     glPopMatrix();
 }

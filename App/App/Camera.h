@@ -1,5 +1,6 @@
 #pragma once
 #include "TempleRoom.h"
+#include <functional>
 
 class Camera {
 public:
@@ -15,6 +16,7 @@ public:
     // Tests proposed positions against TempleRoom collision obstacles.
     // Returns: true if the key was a movement key that changed position, false otherwise.
     bool handleMovement(unsigned char key, const TempleRoom& room);
+    bool handleMovement(unsigned char key, const std::function<bool(float, float, float)>& isValid);
 
     // Handles GLUT special keys (Arrow Left/Right to rotate yaw, Arrow Up/Down to ascend/descend altitude).
     // maxWallHeight: Ceiling limit preventing the drone from flying through the roof.

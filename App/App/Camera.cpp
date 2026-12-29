@@ -62,6 +62,12 @@ void Camera::apply() const {
 //   false: If the key was unrelated to movement.
 // ==============================================================================================
 bool Camera::handleMovement(unsigned char key, const TempleRoom& room) {
+    return handleMovement(key, [&room](float x, float z, float radius) {
+        return room.isPositionValid(x, z, radius);
+    });
+}
+
+bool Camera::handleMovement(unsigned char key, const std::function<bool(float, float, float)>& isValid) {
     float rad = droneYaw * ((float)M_PI / 180.0f);
 
     // Direction unit vectors based on current yaw heading
@@ -103,9 +109,9 @@ bool Camera::handleMovement(unsigned char key, const TempleRoom& room) {
     // Apply movement with independent axis collision checking (Wall Sliding physics)
     if (moved) {
         // Can we move along X while keeping our current Z?
-        if (room.isPositionValid(targetX, droneZ, droneRadius)) droneX = targetX;
+        if (isValid(targetX, droneZ, droneRadius)) droneX = targetX;
         // Can we move along Z while keeping our current X?
-        if (room.isPositionValid(droneX, targetZ, droneRadius)) droneZ = targetZ;
+        if (isValid(droneX, targetZ, droneRadius)) droneZ = targetZ;
     }
     return true;
 }

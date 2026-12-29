@@ -35,7 +35,7 @@ public:
     void updateLight();
 
     // Draws the complete relic: rising circular embers, crafted rings, and the jade/gold mask.
-    void draw(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex = 0, GLuint goldTex = 0);
+    void draw(MeshRenderer& renderer, bool isWireframe, GLuint stoneTex = 0, GLuint goldTex = 0, bool maskCollected = false);
 
     float getFloatTimer() const { return floatTimer; }
     float getCurrentFloatingY() const;

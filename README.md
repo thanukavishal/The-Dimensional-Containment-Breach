@@ -4,6 +4,68 @@ An interactive 3D Computer Graphics simulation built in C++ using **OpenGL**, **
 
 ---
 
+## Jungle entrance puzzle
+
+### Mask collection and flooding trap
+
+Inside, approach the edge of the central altar at normal viewing height and press
+**E** to take the mask. The mask and blue embers disappear, the rings stop, and all
+four portcullises descend. The exit becomes unavailable immediately. After the
+doors finish closing (two seconds), water begins rising from four wall outlets.
+The HUD shows possession of the mask and the water percentage; the view gains a
+blue tint below the surface. Filling takes approximately two minutes and stops
+at the chamber ceiling. Existing altitude controls remain available.
+
+Press **R** during the trap to retry from the interior entrance with the mask
+restored, doors raised and water cleared. The exterior puzzle stays solved.
+The escape mechanism is concealed by vines on the existing podium in the
+southeast alcove (the right side when entering the chamber). Its small exposed
+cyan glow helps locate it. Approach at normal viewing height and press **E** to
+clear the vines, then **E** again to inspect the spillway.
+
+### Hidden spillway puzzle
+
+Rotate the nine channel tiles to connect the **left inlet** to the **right drain**.
+Cyan channels show the route reached by the inlet; unused tiles do not need to
+connect. Connections must meet on both sides of each tile.
+
+- **Arrows** select a tile; **1–9** selects directly in row order.
+- **Space** rotates clockwise; **Q** rotates counterclockwise.
+- **Enter** tests the route and releases the spillway if the trap is active.
+- **Backspace / Escape** closes the panel. Water continues rising while inspecting.
+
+The podium can be discovered and its channels arranged before taking the mask,
+but the pressure seal can only be released after collection. Solve before the
+room fills: a full chamber rejects the release and **R** retries the chamber.
+Success stops the inflow immediately, raises all four doors over two seconds,
+and drains the water (at most twelve seconds). The exit unlocks when the doors
+finish rising. Drainage continues outside, and returning keeps the mask collected
+and the room cleared. **R** resets both trap and channel puzzle, keeping the
+entrance puzzle solved and the podium revealed.
+
+### Solving the entrance
+
+Start outside and follow the stone path. A carved stela on the left provides the
+symbol order; the three-dial lock is on the right near the temple facade.
+Approach either object at ground level and press **E** to inspect it.
+
+- **Left/Right** or **1–3** selects a dial.
+- **Up/Down** or **Space** rotates the selected symbol.
+- **Enter** checks the combination and displays feedback.
+- **Backspace / Escape** closes an inspection panel; Escape quits during exploration.
+- Once unlocked, approach the doorway and press **E** to open it and fade inside.
+  Use **E** at the interior south doorway to return. The lock stays solved for the session.
+
+The clue reads left to right: **Sun, Moon, Wave**. Incorrect attempts are unlimited.
+Movement pauses while inspecting the clue or lock. Existing flight, wireframe and
+interior lighting controls remain available during exploration.
+
+Logic checks can be built with MSBuild using `tests/EntrancePuzzleTests.vcxproj`
+(`Configuration=Debug`, `Platform=Win32`) and run from
+`App/Debug/tests/EntrancePuzzleTests.exe`.
+
+---
+
 ## 🏛️ Features & Technical Overview
 
 - **Modular Architecture**: 

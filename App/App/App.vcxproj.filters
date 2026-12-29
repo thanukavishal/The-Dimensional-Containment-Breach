@@ -15,11 +15,21 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="JungleEnvironment.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="SceneManager.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="EntrancePuzzle.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PuzzleRenderer.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="TempleTrap.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="EscapePuzzle.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="WaterRenderer.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="Camera.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="JungleEnvironment.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="PuzzleRenderer.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="WaterRenderer.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="Camera.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

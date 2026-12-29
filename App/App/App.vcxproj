@@ -152,9 +152,19 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Camera.h" />
+    <ClInclude Include="JungleEnvironment.h" />
+    <ClInclude Include="SceneManager.h" />
+    <ClInclude Include="EntrancePuzzle.h" />
+    <ClInclude Include="PuzzleRenderer.h" />
+    <ClInclude Include="TempleTrap.h" />
+    <ClInclude Include="EscapePuzzle.h" />
+    <ClInclude Include="WaterRenderer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="JungleEnvironment.cpp" />
+    <ClCompile Include="PuzzleRenderer.cpp" />
+    <ClCompile Include="WaterRenderer.cpp" />
     <ClCompile Include="Main.cpp" />
   </ItemGroup>
   <ItemGroup>
