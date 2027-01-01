@@ -79,13 +79,27 @@ fullscreen, wireframe, entrance-lock rotation and submission, the transition
 into the temple, and mask collection. A full flood-and-spillway playthrough and
 testing across multiple browser engines remain outstanding.
 
-## GitHub Pages later
+## GitHub Pages
 
-Publish only the generated site files to a Pages source directory or a Pages
-deployment artifact, not the SDK or build intermediates. The resulting project
-site can live at
-`https://thanukavishal.github.io/The-Dimensional-Containment-Breach/`.
-This prototype does not change repository Pages settings or deploy automatically.
+The Pages site uses a separate `gh-pages` branch containing only the generated
+site, its dependency license, `.nojekyll`, and `build-info.json`. The source code
+remains on `web/emscripten-prototype`; publishing does not update `main`.
+
+After building locally, publish from the prototype branch:
+
+```powershell
+./web/build.ps1
+./web/publish.ps1
+```
+
+The publishing script uses a separate Git checkout at `.tools/pages-site`, pushes
+only `gh-pages`, and checks that remote `main` has not changed. It requires GitHub
+push access. GitHub Pages must be configured to deploy from `gh-pages` at `/`.
+Deployment is manual; pushing source changes alone does not publish a new build.
+
+Site: <https://thanukavishal.github.io/The-Dimensional-Containment-Breach/>
+
+Simulation: <https://thanukavishal.github.io/The-Dimensional-Containment-Breach/demo.html>
 
 GL4ES is MIT licensed; its source and license are at
 <https://github.com/ptitSeb/gl4es>. Retain the dependency's license when
