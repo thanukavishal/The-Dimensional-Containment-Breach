@@ -1,7 +1,13 @@
+#ifndef __EMSCRIPTEN__
 #include <windows.h>
+#endif
 #include <stdlib.h>
 #include <glut.h>
+#ifdef __EMSCRIPTEN__
+#include "WebPlatform.h"
+#else
 #include <SOIL2.h>
+#endif
 #include <stdio.h>
 #include <cmath>
 
@@ -151,6 +157,9 @@ void startNewGame(bool flooded) {
 // Function: loadTexture
 // ==============================================================================================
 GLuint loadTexture(const char* filename) {
+#ifdef __EMSCRIPTEN__
+    return webLoadTexture(filename);
+#else
     GLuint tex = SOIL_load_OGL_texture(
         filename,
         SOIL_LOAD_AUTO,
@@ -169,6 +178,7 @@ GLuint loadTexture(const char* filename) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     }
     return tex;
+#endif
 }
 
 // ==============================================================================================
@@ -335,7 +345,12 @@ void keyboard(unsigned char key, int x, int y) {
         glutPostRedisplay();
         return;
     }
-    if (key == 27) exit(0);
+    if (key == 27) {
+#ifndef __EMSCRIPTEN__
+        exit(0);
+#endif
+        return;
+    }
     if (scenes.busy()) return;
     if((key=='r' || key=='R') && scenes.scene()==Scene::Interior && trap.collected()) {
         startNewGame(false);

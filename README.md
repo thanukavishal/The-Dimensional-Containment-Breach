@@ -6,6 +6,10 @@ An interactive 3D Computer Graphics simulation built in C++ using **OpenGL**, **
 
 ## Jungle entrance puzzle
 
+An experimental browser build is available on the `web/emscripten-prototype`
+branch. See [web/README.md](web/README.md) for Emscripten build and local preview instructions.
+The existing Visual Studio build remains available.
+
 The exterior now uses a triangulated soil-and-moss heightfield, chipped paving,
 simple pine trees with straight eight-sided trunks and three stacked cone crowns, and a continuous
 irregular cliff boundary with scattered faceted boulders. Soil, bark and rock

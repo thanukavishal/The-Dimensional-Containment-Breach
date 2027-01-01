@@ -1,5 +1,7 @@
 #pragma once
+#ifndef __EMSCRIPTEN__
 #include <windows.h>
+#endif
 #include <stdlib.h>
 #include <glut.h>
 #include "Mesh.h"

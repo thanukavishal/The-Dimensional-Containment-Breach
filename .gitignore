@@ -53,3 +53,7 @@ App/Lib/glut32.dll
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local browser toolchain and generated web build
+.tools/
+build-web/
