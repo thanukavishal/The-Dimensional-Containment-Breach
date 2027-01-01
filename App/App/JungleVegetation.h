@@ -1,7 +1,7 @@
 #pragma once
 #include <vector>
 
-// Curved, opaque leaf geometry stays crisp from either side without alpha-sorting artifacts.
+// Simple opaque diamond leaves and triangular blades render from either side.
 // Draw is recorded in JungleEnvironment's existing static scenery lists.
 class JungleVegetation {
 public:
@@ -16,7 +16,7 @@ private:
     struct LeafVertex { Point position,normal; Color color; };
     std::vector<LeafVertex> vertices;
     void triangle(Point a,Point b,Point c,Color color,float variation=0);
-    void blade(Point base,Point bend,Point tip,float width,Color color,int segments=3);
+    void leaf(Point base,Point tip,float width,Color color);
     void stem(Point a,Point b,float width,Color color);
     void fern(float x,float z,float size,float yaw,int seed,float groundY);
     void broadleaf(float x,float z,float size,float yaw,int seed,float groundY);

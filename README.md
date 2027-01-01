@@ -7,15 +7,15 @@ An interactive 3D Computer Graphics simulation built in C++ using **OpenGL**, **
 ## Jungle entrance puzzle
 
 The exterior now uses a triangulated soil-and-moss heightfield, chipped paving,
-tapered branching trees with roots and asymmetric crowns, and a continuous
+simple pine trees with straight eight-sided trunks and three stacked cone crowns, and a continuous
 irregular cliff boundary with scattered faceted boulders. Soil, bark and rock
 detail maps are generated locally at startup; no additional asset downloads are
 required. Static scenery is cached in OpenGL display lists for solid and wireframe
 modes. The camera follows gentle side banks while retaining its altitude controls;
 the path, spawn positions and puzzle pads stay level.
 
-The undergrowth adds pinnate ferns, curved broad leaves with raised midribs,
-grass tufts and leafy hanging vines on the trees and facade. Plants are generated
+The undergrowth uses small rosettes and broad plants with flat diamond leaves,
+triangular grass blades and simple leafy hanging vines on the facade. Plants are generated
 in uneven patches with varied sizes and colors, following the terrain and
 reserving clear space around the path and puzzle props. Double-sided opaque leaf
 meshes render in the existing solid/wireframe modes and static scenery cache;
@@ -43,7 +43,7 @@ mask removes its cool light; a new game restores it. Both scenes restore their
 OpenGL lighting state after rendering. Existing wall texture files, their loading,
 UV mapping, wall materials and wall geometry are unchanged.
 
-Sparse interior ferns, broad leaves and grass grow around the column bases and
+Sparse interior rosettes, diamond leaves and triangular grass grow around the column bases and
 damp floor corners. Tapered roots wrap over the column plinths and spread low
 across the floor, with the explorer remains kept exposed. The plants share the
 exterior leaf generator with an explicit flat-floor height, while their layout

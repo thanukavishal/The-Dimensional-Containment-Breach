@@ -32,29 +32,17 @@ void JungleVegetation::triangle(Point a,Point b,Point c,Color color,float variat
     vertices.push_back({c,n,color});
 }
 
-void JungleVegetation::blade(Point base,Point bend,Point tip,float width,Color color,int segments) {
-    auto center=[&](float t) {
-        float u=1-t;
-        return Point{u*u*base.x+2*u*t*bend.x+t*t*tip.x,
-            u*u*base.y+2*u*t*bend.y+t*t*tip.y,u*u*base.z+2*u*t*bend.z+t*t*tip.z};
-    };
-    Point previous[3];
-    for(int step=0;step<=segments;++step) {
-        float t=float(step)/segments;
-        Point p=center(t);
-        Point tangent={2*((1-t)*(bend.x-base.x)+t*(tip.x-bend.x)),
-            2*((1-t)*(bend.y-base.y)+t*(tip.y-bend.y)),
-            2*((1-t)*(bend.z-base.z)+t*(tip.z-bend.z))};
-        float horizontal=std::hypot(tangent.x,tangent.z);
-        float sx=horizontal>0.0001f?-tangent.z/horizontal:1,sz=horizontal>0.0001f?tangent.x/horizontal:0;
-        float w=width*std::pow((std::max)(0.0f,std::sin(PI*t)),0.72f);
-        Point current[3]={{p.x+sx*w,p.y,p.z+sz*w},{p.x,p.y+w*0.13f,p.z},{p.x-sx*w,p.y,p.z-sz*w}};
-        if(step>0) for(int side=0;side<2;++side) {
-            triangle(previous[side],current[side],current[side+1],color,side==0?0.12f:-0.07f);
-            triangle(previous[side],current[side+1],previous[side+1],color,side==0?0.08f:-0.04f);
-        }
-        for(int side=0;side<3;++side) previous[side]=current[side];
-    }
+void JungleVegetation::leaf(Point base,Point tip,float width,Color color) {
+    float dx=tip.x-base.x,dz=tip.z-base.z;
+    float horizontal=std::hypot(dx,dz);
+    float sx=horizontal>0.0001f?-dz/horizontal:1;
+    float sz=horizontal>0.0001f?dx/horizontal:0;
+    Point center={(base.x+tip.x)*0.5f,(base.y+tip.y)*0.5f,(base.z+tip.z)*0.5f};
+    Point left={center.x+sx*width,center.y,center.z+sz*width};
+    Point right={center.x-sx*width,center.y,center.z-sz*width};
+    // A flat diamond needs only two triangles, with no veins or subdivisions.
+    triangle(base,left,tip,color);
+    triangle(base,tip,right,color);
 }
 
 void JungleVegetation::stem(Point a,Point b,float width,Color color) {
@@ -64,59 +52,38 @@ void JungleVegetation::stem(Point a,Point b,float width,Color color) {
 }
 
 void JungleVegetation::fern(float x,float z,float size,float yaw,int seed,float groundY) {
-    float y=groundY-0.025f;
+    Point base={x,groundY+0.015f,z};
     Color green={0.15f,0.34f+randomValue(seed)*0.09f,0.08f};
-    for(int frond=0;frond<8;++frond) {
-        float angle=yaw+frond*2*PI/8+randomValue(seed+frond)*0.25f;
-        float length=size*(0.78f+randomValue(seed+frond+91)*0.35f);
-        auto point=[&](float t) {
-            float reach=length*t;
-            return Point{x+std::cos(angle)*reach,y+size*(0.08f+1.65f*t-1.30f*t*t),z+std::sin(angle)*reach};
-        };
-        for(int segment=0;segment<5;++segment) stem(point(segment/5.0f),point((segment+1)/5.0f),0.008f*size,{0.24f,0.40f,0.10f});
-        for(int pair=1;pair<=7;++pair) {
-            float t=pair/8.0f;
-            Point root=point(t);
-            float reach=length*0.29f*std::sin(PI*t)*(1.0f-t*0.35f);
-            for(int side=-1;side<=1;side+=2) {
-                float a=angle+side*1.10f;
-                Point tip={root.x+std::cos(a)*reach,root.y-0.025f*size,root.z+std::sin(a)*reach};
-                Point bend={(root.x+tip.x)*0.5f,root.y+0.07f*size,(root.z+tip.z)*0.5f};
-                blade(root,bend,tip,reach*0.16f,green,2);
-            }
-        }
-        blade(point(0.82f),point(0.96f),point(1.08f),size*0.035f,green,2);
+    // A small radial rosette replaces the many fronds and tiny paired leaflets.
+    for(int frond=0;frond<5;++frond) {
+        float angle=yaw+frond*2*PI/5;
+        float reach=size*(0.78f+randomValue(seed+frond+91)*0.25f);
+        Point tip={x+std::cos(angle)*reach,base.y+size*0.48f,z+std::sin(angle)*reach};
+        leaf(base,tip,size*0.17f,green);
     }
 }
 
 void JungleVegetation::broadleaf(float x,float z,float size,float yaw,int seed,float groundY) {
-    float y=groundY-0.025f;
-    for(int leaf=0;leaf<6;++leaf) {
-        float angle=yaw+leaf*2.4f;
-        float reach=size*(0.7f+0.3f*randomValue(seed+leaf));
-        float height=size*(0.8f+0.6f*randomValue(seed+leaf+17));
-        Point base={x,y+0.05f,z};
-        Point stalk={x+std::cos(angle)*reach*0.25f,y+height*0.70f,z+std::sin(angle)*reach*0.25f};
-        Point bend={x+std::cos(angle)*reach*0.60f,y+height*1.20f,z+std::sin(angle)*reach*0.60f};
-        Point tip={x+std::cos(angle)*reach,y+height*0.60f,z+std::sin(angle)*reach};
+    Point base={x,groundY+0.015f,z};
+    for(int index=0;index<4;++index) {
+        float angle=yaw+index*2*PI/4;
+        float reach=size*(0.7f+0.3f*randomValue(seed+index));
+        float height=size*(0.8f+0.4f*randomValue(seed+index+17));
+        Point stalk={x+std::cos(angle)*reach*0.20f,base.y+height*0.35f,z+std::sin(angle)*reach*0.20f};
+        Point tip={x+std::cos(angle)*reach,base.y+height,z+std::sin(angle)*reach};
         stem(base,stalk,0.018f*size,{0.17f,0.31f,0.08f});
-        Color green={0.10f+0.025f*(leaf%3),0.28f+0.035f*(leaf%4),0.09f};
-        blade(stalk,bend,tip,reach*0.27f,green,5);
-        // A narrow raised midrib follows the same arch as the lamina.
-        stalk.y+=0.012f; bend.y+=0.025f; tip.y+=0.012f;
-        blade(stalk,bend,tip,0.007f*size,{0.29f,0.43f,0.14f},5);
+        leaf(stalk,tip,reach*0.27f,{0.10f+0.025f*(index%3),0.28f+0.035f*index,0.09f});
     }
 }
 
 void JungleVegetation::grass(float x,float z,float size,int seed,float groundY) {
-    float y=groundY-0.02f;
-    for(int leaf=0;leaf<7;++leaf) {
-        float a=randomValue(seed+leaf*13)*2*PI;
-        float height=size*(0.65f+randomValue(seed+leaf*31)*0.55f);
-        Point base={x+std::cos(a)*0.07f,y,z+std::sin(a)*0.07f};
-        Point bend={x+std::cos(a)*height*0.16f,y+height*0.8f,z+std::sin(a)*height*0.16f};
-        Point tip={x+std::cos(a)*height*0.55f,y+height,z+std::sin(a)*height*0.55f};
-        blade(base,bend,tip,0.025f*size,{0.24f+0.02f*(leaf%3),0.35f+0.025f*(leaf%4),0.10f},2);
+    for(int index=0;index<5;++index) {
+        float a=randomValue(seed+index*13)*2*PI;
+        float height=size*(0.65f+randomValue(seed+index*31)*0.55f);
+        float sx=-std::sin(a)*0.035f*size,sz=std::cos(a)*0.035f*size;
+        Point tip={x+std::cos(a)*height*0.40f,groundY+height,z+std::sin(a)*height*0.40f};
+        triangle({x+sx,groundY+0.01f,z+sz},{x-sx,groundY+0.01f,z-sz},tip,
+            {0.24f+0.02f*(index%3),0.35f+0.025f*(index%4),0.10f});
     }
 }
 
@@ -134,13 +101,12 @@ void JungleVegetation::vine(Anchor anchor,float length,int seed) {
         float angle=segment*2.4f+seed;
         float reach=anchor.size*(0.17f+0.09f*randomValue(seed+segment));
         Point tip={root.x+std::cos(angle)*reach,root.y-reach*0.60f,root.z+std::sin(angle)*reach};
-        Point bend={(root.x+tip.x)*0.5f,root.y+0.035f,(root.z+tip.z)*0.5f};
-        blade(root,bend,tip,reach*0.34f,{0.13f,0.32f+randomValue(seed+segment)*0.09f,0.07f},3);
+        leaf(root,tip,reach*0.34f,{0.13f,0.32f+randomValue(seed+segment)*0.09f,0.07f});
     }
 }
 
 void JungleVegetation::init(const std::vector<Anchor>& trees) {
-    vertices.clear(); vertices.reserve(250000);
+    vertices.clear(); vertices.reserve(40000);
     // Uneven patches leave pockets of exposed soil instead of carpeting the clearing uniformly.
     for(int candidate=0;candidate<1650;++candidate) {
         float x=-23+46*randomValue(candidate*7+981),z=-8+33*randomValue(candidate*13+317);
@@ -159,14 +125,6 @@ void JungleVegetation::init(const std::vector<Anchor>& trees) {
         else if(kind<4) broadleaf(x,z,size,yaw,candidate+100,ground);
         else grass(x,z,size,candidate+400,ground);
     }
-    // Variable-length strands hang at canopy edges rather than forming a uniform curtain.
-    for(size_t tree=0;tree<trees.size();++tree) for(int strand=0;strand<3;++strand) {
-        const Anchor& base=trees[tree]; int seed=int(tree)*31+strand*47+119;
-        float angle=randomValue(seed)*2*PI,reach=base.size*(1.3f+randomValue(seed+12)*0.5f);
-        Anchor start={base.x+std::cos(angle)*reach,base.y,base.z+std::sin(angle)*reach,base.size};
-        if(!plantingSpace(start.x,start.z,0.4f)) continue;
-        vine(start,base.size*(1.8f+randomValue(seed+17)*2.0f),seed);
-    }
     // Replace the facade's straight green bars with hanging stems and alternating leaves.
     for(int side=-1;side<=1;side+=2) for(int strand=0;strand<7;++strand) {
         int seed=strand*71+side+401;
@@ -179,11 +137,12 @@ void JungleVegetation::reeds(float x,float z,float size,float yaw,int seed,float
     for(int leaf=0;leaf<8;++leaf) {
         float a=yaw+(randomValue(seed+leaf*17)-0.5f)*1.9f;
         float h=size*(0.78f+randomValue(seed+leaf*31)*0.28f);
-        float lean=parted?0.75f:0.19f;
         Point base={x+0.055f*cosf(a),groundY+0.012f,z+0.055f*sinf(a)};
-        Point bend={x+cosf(a)*h*lean,groundY+h*(parted?0.59f:0.88f),z+sinf(a)*h*lean};
         Point tip={x+cosf(a)*h*(parted?0.90f:0.28f),groundY+h*(parted?0.39f:1.0f),z+sinf(a)*h*(parted?0.90f:0.28f)};
-        blade(base,bend,tip,0.030f+0.006f*(leaf%3),{0.18f+0.02f*(leaf%3),0.34f+0.025f*(leaf%4),0.09f},5);
+        float width=0.030f+0.006f*(leaf%3);
+        triangle({base.x-sinf(a)*width,base.y,base.z+cosf(a)*width},
+            {base.x+sinf(a)*width,base.y,base.z-cosf(a)*width},tip,
+            {0.18f+0.02f*(leaf%3),0.34f+0.025f*(leaf%4),0.09f});
     }
 }
 

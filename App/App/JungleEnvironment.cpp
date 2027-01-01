@@ -51,21 +51,25 @@ GLuint surfaceTexture(int type) {
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     return texture;
 }
-void branch(Mesh& mesh,float ax,float ay,float az,float bx,float by,float bz,float base,float tip) {
-    float dx=bx-ax,dy=by-ay,dz=bz-az;
-    float length=std::sqrt(dx*dx+dy*dy+dz*dz); dx/=length; dy/=length; dz/=length;
-    float ux=dy,uy=-dx,uz=0;
-    float ul=std::hypot(ux,uy); if(ul<0.01f){ ux=1;uy=0;ul=1; } ux/=ul;uy/=ul;
-    float vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux;
-    int start=int(mesh.vertices.size());
-    for(int end=0;end<2;++end) for(int i=0;i<=10;++i) {
-        float angle=i*2*PI/10, radius=(end?tip:base)*(1+0.07f*std::sin(i*4.3f));
-        float ox=radius*(ux*std::cos(angle)+vx*std::sin(angle));
-        float oy=radius*(uy*std::cos(angle)+vy*std::sin(angle));
-        float oz=radius*(uz*std::cos(angle)+vz*std::sin(angle));
-        mesh.addVertex((end?bx:ax)+ox,(end?by:ay)+oy,(end?bz:az)+oz,i/10.0f,end*length*0.55f);
+Mesh pineCone() {
+    Mesh mesh;
+    constexpr int sides=8;
+    for(int side=0;side<sides;++side) {
+        float a=side*2*PI/sides,b=(side+1)*2*PI/sides;
+        int first=int(mesh.vertices.size());
+        // Separate vertices give each cone side a clean, flat normal.
+        mesh.addVertex(std::cos(a),0,std::sin(a));
+        mesh.addVertex(0,1,0);
+        mesh.addVertex(std::cos(b),0,std::sin(b));
+        mesh.addFace({first,first+1,first+2});
+        first=int(mesh.vertices.size());
+        mesh.addVertex(0,0,0);
+        mesh.addVertex(std::cos(a),0,std::sin(a));
+        mesh.addVertex(std::cos(b),0,std::sin(b));
+        mesh.addFace({first,first+1,first+2});
     }
-    for(int i=0;i<10;++i) mesh.addFace({start+i,start+i+1,start+i+12,start+i+11});
+    mesh.computeNormals();
+    return mesh;
 }
 Mesh organicMesh(int seed,bool faceted) {
     Mesh mesh; const int sides=faceted?9:13,rings=faceted?4:6;
@@ -154,23 +158,9 @@ void JungleEnvironment::init() {
     paving=organicMesh(717,true);
     for(int variant=0;variant<4;++variant) {
         rocks[variant]=organicMesh(variant*67+31,true);
-        crowns[variant]=organicMesh(variant*37+81,false);
-        Mesh& trunk=trunks[variant]; trunk=Mesh();
-        float lean=(variant-1.5f)*0.15f;
-        branch(trunk,0,0,0,lean,2.2f,0.10f,0.55f,0.34f);
-        branch(trunk,lean,2.1f,0.1f,lean*2,4.4f,-0.12f,0.35f,0.23f);
-        branch(trunk,lean*2,4.3f,-0.12f,lean*2.7f,6.7f,0.2f,0.24f,0.08f);
-        for(int root=0;root<5;++root) {
-            float a=root*2*PI/5+variant;
-            branch(trunk,0,0.45f,0,std::cos(a)*1.2f,0.03f,std::sin(a)*1.2f,0.27f,0.04f);
-        }
-        for(int limb=0;limb<4;++limb) {
-            float a=limb*2.4f+variant,y=3.8f+limb*0.48f;
-            float ex=std::cos(a)*1.6f,ez=std::sin(a)*1.6f;
-            branch(trunk,lean*2,y,0,ex,y+1.1f,ez,0.18f,0.07f);
-            branch(trunk,ex,y+1.1f,ez,ex*1.5f,y+1.8f,ez*1.2f,0.08f,0.02f);
-        }
-        trunk.computeNormals();
+        crowns[variant]=pineCone();
+        trunks[variant]=Mesh::createCylinder(0.48f,6.0f,8);
+        for(auto& vertex:trunks[variant].vertices) vertex.y+=3.0f;
     }
     // Deterministic placement; a broad central approach stays clear.
     for (int i = 0; i < 82; ++i) {
@@ -249,13 +239,12 @@ void JungleEnvironment::drawLandscape(MeshRenderer& renderer,const TempleTexture
         glPushMatrix(); glTranslatef(tree.x,JungleTerrain::height(tree.x,tree.z),tree.z);
         glRotatef(tree.yaw,0,1,0); glScalef(tree.size,tree.size,tree.size);
         material(0.80f,0.75f,0.63f,wireframe?0:barkTexture); renderer.renderSolid(trunks[tree.variant]);
-        // Asymmetric flattened crowns with exposed branching below, rather than round balls.
-        for(int lobe=0;lobe<7;++lobe) {
-            float a=lobe*2.4f+tree.variant;
-            float spread=lobe==0?0:1.65f;
-            float y=lobe==0?7.5f:5.9f+(lobe%3)*0.45f;
-            material(0.12f+0.018f*(lobe%3),0.27f+0.025f*(lobe%4),0.08f+0.012f*(lobe%3));
-            instance(crowns[(tree.variant+lobe)%4],std::cos(a)*spread,y,std::sin(a)*spread,1.85f,0.85f+(lobe%2)*0.25f,1.60f,a*180/PI);
+        // Three simple overlapping cones form the classic pine silhouette.
+        for(int tier=0;tier<3;++tier) {
+            float radius=2.35f-tier*0.60f;
+            float y=2.0f+tier*1.65f;
+            material(0.12f+tier*0.018f,0.28f+tier*0.035f,0.10f);
+            instance(crowns[tree.variant],0,y,0,radius,3.2f,radius,0);
         }
         glPopMatrix();
     }
