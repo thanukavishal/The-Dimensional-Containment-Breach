@@ -9,6 +9,12 @@
 #include <cstring>
 #include <vector>
 
+// Browser chrome pauses the actual simulation scheduler, including flood time.
+extern "C" EMSCRIPTEN_KEEPALIVE void webPause(int paused) {
+    if (paused) emscripten_pause_main_loop();
+    else emscripten_resume_main_loop();
+}
+
 namespace {
 constexpr double PI=3.141592653589793;
 int width=950,height=700;

@@ -1,78 +1,49 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>The Dimensional Containment Breach — Browser Prototype</title>
-  <style>
-    :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101713;color:#dce5d8}
-    *{box-sizing:border-box}body{margin:0}main{max-width:1160px;margin:auto;padding:24px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
-    h1{font-size:clamp(18px,3vw,26px);font-weight:600;margin:4px 0}a{color:#bdd69f}
-    .eyebrow{font-size:11px;letter-spacing:.16em;color:#a4b397;text-transform:uppercase}
-    #stage{position:relative;width:100%;aspect-ratio:950/700;background:#050806;border:1px solid #344333}
-    #canvas,#text-overlay{position:absolute;width:100%;height:100%;inset:0;display:block}
-    #canvas:focus{outline:2px solid #9ab47b;outline-offset:2px}#text-overlay{pointer-events:none}
-    #stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border:0}
-    button{background:#263922;color:#e3ecd7;border:1px solid #59704a;padding:10px 16px;cursor:pointer;border-radius:4px}
-    #status{font-size:13px;color:#b9c7ae;min-height:20px;margin:14px 0}
-    .controls{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:#aebda4;line-height:1.8}
-    kbd{color:#e7eddf;font-family:inherit}.note{font-size:12px;color:#95a68b;line-height:1.7}
-    #errors{white-space:pre-wrap;color:#f2b9a4;font-size:12px;max-height:130px;overflow:auto}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08120f"><title>Enter the zone — Containment Breach</title>
+<link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./fonts/fonts.css">
+<style>
+:root{color-scheme:dark;font-family:'DM Sans',Arial,sans-serif;color:#e8e5d8;background:#08120f;--jade:#b6cbb0;--muted:#a5b5a3;--line:#42543e}*{box-sizing:border-box}html,body,main{margin:0;width:100%;height:100%;overflow:hidden}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer;border:1px solid var(--line);color:#d8e3d0;background:#102218;padding:11px 18px}button:hover{background:#294434}button:disabled{opacity:.45;cursor:default}a{color:var(--jade);text-decoration:none}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #79dce0;outline-offset:3px}[hidden]{display:none!important}#stage{position:fixed;inset:0;background:#050b08}#canvas,#text-overlay{position:absolute;inset:0;width:100%;height:100%;display:block}#canvas:focus{outline:none}#text-overlay{pointer-events:none}.toolbar{position:absolute;z-index:3;bottom:18px;right:20px;display:flex;gap:6px;padding:6px;background:#07140fed;border:1px solid #42543e80}.toolbar button,.toolbar a{font-size:11px;padding:10px 14px;display:flex;align-items:center;justify-content:center}.toolbar a{border-left:1px solid var(--line);margin-left:4px}.screen{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:30px;background:linear-gradient(90deg,#07140ff5,#07140fe3),url('./media/approach.jpg') center/cover;overflow:auto}.panel{width:min(840px,100%);margin:auto}.brand{font-size:10px;letter-spacing:.2em;color:#8cceb4;display:flex;align-items:center;gap:14px}.mark{font-size:34px}.eyebrow{font-size:9px;letter-spacing:.22em;color:#b6a170;margin:28px 0 18px}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;line-height:1.02;font-size:clamp(40px,6vw,76px);letter-spacing:-.03em;margin:0 0 20px}em{color:#b6cbb0;font-weight:400}.intro{font-size:13px;line-height:1.8;color:#a5b5a3;max-width:540px}.load-row{display:flex;justify-content:space-between;gap:20px;font-size:10px;color:#8cceb4;margin-top:28px}progress{width:100%;height:3px;accent-color:#8cceb4;margin:14px 0 24px;border:0}progress::-webkit-progress-bar{background:#263c2c}progress::-webkit-progress-value{background:#8cceb4}.briefing{display:grid;grid-template-columns:1.1fr 1fr;gap:50px;border-top:1px solid var(--line);padding-top:24px}.briefing h2{font:10px 'DM Sans',sans-serif;letter-spacing:.16em;color:#b6a170;margin-bottom:20px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;font-size:11px;color:#a5b5a3}.controls span{display:flex;gap:12px;align-items:center}kbd{font:10px 'DM Sans',sans-serif;color:#e4eadb;background:#15291d;border:1px solid #42543e;padding:5px 7px;min-width:35px;text-align:center}.notes{font-size:11px;line-height:1.9;color:#a5b5a3}.notes p{margin:0 0 12px}.back{display:inline-block;font-size:11px;margin-top:25px}.pause-panel{max-width:580px;text-align:center}.pause-panel h2{font-size:64px}.pause-panel .brand{justify-content:center}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:26px}.primary{background:#b6cbb0;color:#142b1e}.actions a{font-size:12px;padding:12px 20px;border:1px solid var(--line)}.pause-panel details{text-align:left;margin-top:30px}.pause-panel summary{font-size:12px;cursor:pointer;color:#b6cbb0}.pause-panel .controls{margin:20px 0}.notice{position:absolute;top:15px;right:15px;z-index:4;font-size:11px;background:#102218;padding:12px;max-width:280px}#fallback img{width:100%;max-height:30vh;object-fit:cover;margin-top:20px}#errors{font-size:10px;white-space:pre-wrap;color:#efbaa0;max-height:80px;overflow:auto}.mobile-note{display:none}@media(max-width:650px){.screen{padding:22px}.briefing{gap:20px;grid-template-columns:1fr}.briefing h2{margin:0 0 14px}.brand{font-size:8px}.eyebrow{margin-top:20px}.intro{font-size:11px}.notes{font-size:10px}.controls{font-size:10px;gap:10px}.toolbar{bottom:8px;right:8px;left:8px;justify-content:center;gap:3px;padding:4px}.toolbar button,.toolbar a{font-size:10px;padding:10px}.mobile-note{display:block;color:#8cceb4}.load-row{font-size:9px}.pause-panel h2{font-size:46px}}
+</style>
 </head>
-<body>
-<main>
-  <header>
-    <div><div class="eyebrow">C++ / OpenGL → WebAssembly / WebGL</div><h1>The Dimensional Containment Breach</h1></div>
-    <button id="fullscreen" type="button">Fullscreen</button>
-  </header>
-  <div id="stage">
-    <canvas id="canvas" width="950" height="700" tabindex="0" aria-label="Interactive 3D temple simulation"></canvas>
-    <canvas id="text-overlay" width="950" height="700" aria-hidden="true"></canvas>
-  </div>
-  <p id="status" role="status">Downloading simulation and textures…</p>
-  <div class="controls">
-    <span><kbd>W A S D</kbd> Move</span><span><kbd>← →</kbd> Turn</span><span><kbd>↑ ↓</kbd> Altitude</span>
-    <span><kbd>E</kbd> Interact</span><span><kbd>Space</kbd> Wireframe</span><span><kbd>M</kbd> Mist</span><span><kbd>L</kbd> Light</span>
-  </div>
-  <p class="note">Browser prototype · Desktop keyboard recommended. Click the scene to focus the controls.
-    In puzzles: arrows select / rotate, Enter submits, Backspace or Escape closes. Escape also leaves fullscreen.
-    Reload the page to restart.</p>
-  <pre id="errors" role="log"></pre>
+<body><main id="stage">
+<canvas id="canvas" width="950" height="700" tabindex="0" aria-label="Interactive 3D temple simulation"></canvas>
+<canvas id="text-overlay" width="950" height="700" aria-hidden="true"></canvas>
+<nav class="toolbar" aria-label="Simulation controls" hidden><button id="help" type="button">Controls</button><button id="pause" type="button">Pause</button><button id="fullscreen" type="button">Fullscreen</button><a href="./index.html#play" aria-label="Exit to landing page">Exit ↗</a></nav>
+<section id="loading" class="screen" aria-labelledby="loading-title"><div class="panel">
+<a class="brand" href="./index.html"><span class="mark">◈</span> CONTAINMENT BREACH</a>
+<p class="eyebrow">PREPARING YOUR EXPEDITION</p><h1 id="loading-title">Beyond the<br><em>threshold.</em></h1>
+<p class="intro">An ancient temple. An unstable relic. A way out, if you can find it. Your expedition will begin automatically when the simulation is ready.</p>
+<div class="load-row"><span id="status" role="status">Downloading simulation and textures…</span><span>C++ / OPENGL → WEBASSEMBLY</span></div><progress id="progress" aria-label="Loading simulation"></progress>
+<div class="briefing"><div><h2>KNOW YOUR EQUIPMENT</h2><div class="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>← →</kbd> Turn</span><span><kbd>↑ ↓</kbd> Altitude</span><span><kbd>E</kbd> Interact</span><span><kbd>Space</kbd> Wireframe</span><span><kbd>M / L</kbd> Mist / light</span></div></div><div class="notes"><h2>FIELD NOTES</h2><p>Follow the stone path. Inspect your surroundings. The carvings and mechanisms hold their own clues.</p><p>In puzzles: arrows select / rotate, Enter submits, Backspace or Escape closes. Click the scene to focus the keyboard.</p><p class="mobile-note">A desktop keyboard and WebGL are required to play. On a phone, enjoy the story and gameplay footage in the showcase.</p></div></div>
+<a class="back" href="./index.html#play">← Back to the expedition showcase</a>
+<section id="fallback" hidden><p class="intro">This browser could not run the simulation. Try a desktop browser with WebGL enabled, or explore the real gameplay gallery.</p><a href="./index.html#gallery-title"><img src="./media/chamber.jpg" alt="Actual gameplay inside the containment chamber">View gameplay gallery →</a><details><summary>Technical details</summary><pre id="errors" role="log"></pre></details></section>
+</div></section>
+<section id="paused" class="screen" hidden aria-labelledby="pause-title"><div class="panel pause-panel"><div class="brand"><span class="mark">◈</span> EXPEDITION ON HOLD</div><p class="eyebrow">TAKE A BREATH</p><h2 id="pause-title">The ruins<br><em>can wait.</em></h2><p class="intro">Simulation paused. The water, mechanisms and expedition clock are on hold.</p><div class="actions"><button id="resume" class="primary" type="button">Play / resume →</button><a href="./index.html#play">Exit to showcase ↗</a></div><details id="control-details"><summary>Controls & expedition notes</summary><div class="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>← →</kbd> Turn</span><span><kbd>↑ ↓</kbd> Altitude</span><span><kbd>E</kbd> Interact</span><span><kbd>Space</kbd> Wireframe</span><span><kbd>M / L</kbd> Mist / light</span></div><p class="notes">Arrows select / rotate in puzzles; Enter submits; Backspace / Escape closes the puzzle. Reload to restart the expedition. The Pause button pauses the simulation, including flooding.</p></details></div></section>
+<p id="notice" class="notice" role="status" hidden></p>
+<noscript><section class="screen"><div class="panel"><h1>JavaScript is required.</h1><a href="./index.html#gallery-title">Return to the story and gameplay gallery →</a></div></section></noscript>
 </main>
 <script>
-  const gameCanvas=document.getElementById('canvas');
-  const statusElement=document.getElementById('status');
-  const errorElement=document.getElementById('errors');
-  var Module={
-    canvas:gameCanvas,
-    print:message=>console.log(message),
-    printErr:message=>{
-      console.error(message);
-      errorElement.textContent=(errorElement.textContent+'\n'+message).slice(-8000);
-    },
-    setStatus:message=>{if(message)statusElement.textContent=message;},
-    onAbort:reason=>{statusElement.textContent='The simulation stopped. See details below.';Module.printErr(String(reason));}
-  };
-  gameCanvas.addEventListener('click',()=>gameCanvas.focus());
-  gameCanvas.addEventListener('webglcontextlost',event=>{
-    event.preventDefault();statusElement.textContent='Graphics context lost. Reload the page to restart.';
-  });
-  document.getElementById('fullscreen').addEventListener('click',async()=>{
-    try{
-      const stage=document.getElementById('stage');
-      if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();
-      gameCanvas.focus();
-    }catch(error){statusElement.textContent='Fullscreen unavailable: '+error.message;}
-  });
-  document.addEventListener('fullscreenchange',()=>{
-    // Preserve the initial aspect ratio outside fullscreen and resize the real drawing buffer inside it.
-    gameCanvas.width=document.fullscreenElement?Math.min(1920,window.innerWidth):950;
-    gameCanvas.height=document.fullscreenElement?Math.min(1080,window.innerHeight):700;
-  });
-  window.addEventListener('error',event=>{statusElement.textContent='Browser error: '+event.message;});
+const gameCanvas=document.getElementById('canvas'),statusElement=document.getElementById('status'),errorElement=document.getElementById('errors');
+let ready=false,paused=false,failed=false;
+function notice(message){const element=document.getElementById('notice');element.textContent=message;element.hidden=false;setTimeout(()=>element.hidden=true,5000);}
+function pauseGame(value){if(!ready||failed)return;paused=value;Module._webPause(value?1:0);document.getElementById('paused').hidden=!value;gameCanvas.inert=value;document.getElementById('pause').textContent=value?'Play':'Pause';if(value)document.getElementById('resume').focus();else gameCanvas.focus();}
+function fail(message){failed=true;if(ready)Module._webPause(1);document.getElementById('paused').hidden=true;document.getElementById('loading').hidden=false;document.getElementById('fallback').hidden=false;document.querySelector('.toolbar').hidden=true;document.getElementById('progress').hidden=true;statusElement.textContent=message;document.getElementById('loading-title').textContent='Expedition unavailable';}
+var Module={canvas:gameCanvas,print:message=>console.log(message),printErr:message=>{console.error(message);errorElement.textContent=(errorElement.textContent+'\n'+message).slice(-8000);},setStatus:message=>{if(!message||ready||failed)return;statusElement.textContent=message;const match=message.match(/\((\d+(?:\.\d+)?)\/(\d+)\)/);const bar=document.getElementById('progress');if(match){bar.max=Number(match[2]);bar.value=Number(match[1]);}},onAbort:reason=>{Module.printErr(String(reason));fail('The simulation could not start.');}};
+new MutationObserver(()=>{if(!ready&&!failed&&statusElement.textContent.startsWith('Ready')){ready=true;requestAnimationFrame(()=>{if(failed)return;document.getElementById('loading').hidden=true;document.querySelector('.toolbar').hidden=false;gameCanvas.focus();});}}).observe(statusElement,{childList:true,characterData:true,subtree:true});
+gameCanvas.addEventListener('click',()=>{if(!paused)gameCanvas.focus();});
+gameCanvas.addEventListener('webglcontextlost',event=>{event.preventDefault();fail('Graphics context lost. Reload to restart.');});
+document.getElementById('pause').onclick=()=>pauseGame(!paused);document.getElementById('resume').onclick=()=>pauseGame(false);
+document.getElementById('help').onclick=()=>{pauseGame(true);document.getElementById('control-details').open=true;};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ready&&!paused)pauseGame(true);});
+document.getElementById('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.getElementById('stage').requestFullscreen();if(!paused)gameCanvas.focus();}catch(error){notice('Fullscreen unavailable: '+error.message);}};
+function resize(){const scale=Math.min(1,1920/innerWidth,1080/innerHeight);gameCanvas.width=Math.max(1,Math.round(innerWidth*scale));gameCanvas.height=Math.max(1,Math.round(innerHeight*scale));}
+addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>{resize();document.getElementById('fullscreen').textContent=document.fullscreenElement?'Windowed':'Fullscreen';});
+window.addEventListener('error',event=>{if(!failed)fail('Browser error: '+event.message);});
+// GLUT sets its startup resolution; resize the actual drawing buffer once ready.
+new MutationObserver(()=>{if(ready)resize();}).observe(document.querySelector('.toolbar'),{attributes:true,attributeFilter:['hidden']});
 </script>
 {{{ SCRIPT }}}
-</body>
-</html>
+</body></html>

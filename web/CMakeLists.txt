@@ -50,5 +50,14 @@ foreach(texture floor wall pillar dais door relic gold)
     set_property(TARGET demo APPEND PROPERTY LINK_DEPENDS "${APP}/App/${texture}.jpg")
 endforeach()
 set_property(TARGET demo APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shell.html")
-configure_file(index.html index.html COPYONLY)
+# Keep the visual showcase separate from the Emscripten executable. Both entry
+# points use relative URLs and are assembled in the same deployment directory.
+find_program(NPM_EXECUTABLE NAMES npm.cmd npm REQUIRED)
+find_program(NODE_EXECUTABLE NAMES node REQUIRED)
+add_custom_target(showcase ALL
+    COMMAND "${NPM_EXECUTABLE}" run build -- --outDir "${CMAKE_BINARY_DIR}/showcase"
+    COMMAND "${NODE_EXECUTABLE}" scripts/assemble.mjs "${CMAKE_BINARY_DIR}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    COMMENT "Building the Three.js expedition showcase"
+    VERBATIM)
 configure_file("${gl4es_SOURCE_DIR}/LICENSE" GL4ES-LICENSE.txt COPYONLY)

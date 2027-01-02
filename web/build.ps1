@@ -3,6 +3,8 @@ param(
     [string]$BuildPath = "$PSScriptRoot/../build-web"
 )
 $ErrorActionPreference = 'Stop'
+& npm.cmd --prefix $PSScriptRoot ci --no-audit --no-fund --cache "$PSScriptRoot/../.tools/npm-cache"
+if ($LASTEXITCODE -ne 0) { throw 'Showcase dependency installation failed.' }
 $env:EMSDK_QUIET = '1'
 $SdkPath = (Resolve-Path -LiteralPath $SdkPath).Path
 $environmentScript = Join-Path $SdkPath 'emsdk_env.bat'
@@ -25,3 +27,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Browser CMake configuration failed.' }
 & cmake --build $BuildPath --parallel 4
 if ($LASTEXITCODE -ne 0) { throw 'Browser compilation failed.' }
 Write-Host "Browser build ready: $BuildPath/demo.html"
+Write-Host "Expedition showcase ready: $BuildPath/index.html"

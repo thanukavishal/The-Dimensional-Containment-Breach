@@ -1,4 +1,75 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url=./demo.html"><title>Containment Breach</title></head>
-<body><a href="./demo.html">Open the browser simulation</a></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08120f">
+  <meta name="description" content="An ancient temple. An unstable relic. A way out, if you can find it. Explore The Dimensional Containment Breach, a C++ and OpenGL expedition.">
+  <title>The Dimensional Containment Breach — Enter the Containment Zone</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <a class="skip" href="#approach">Skip to the expedition</a>
+  <div id="world" aria-hidden="true">
+    <img class="world-fallback" src="./media/approach.jpg" alt="" fetchpriority="high">
+    <canvas id="showcase-canvas"></canvas>
+    <div class="world-shade"></div><div class="grain"></div>
+  </div>
+  <header class="site-header">
+    <a class="brand" href="#entrance" aria-label="Containment Breach home"><span class="brand-mark">◈</span><span>CONTAINMENT<br><b>BREACH</b></span></a>
+    <nav aria-label="Main navigation"><a href="#approach">The expedition</a><a href="#engine">Behind the engine</a><a href="#play" class="nav-play">Enter the zone <span>↗</span></a></nav>
+  </header>
+  <aside class="chapter-rail" aria-label="Expedition chapters">
+    <a href="#approach" aria-label="01 The Approach"><span>THE APPROACH</span>01</a>
+    <a href="#temple" aria-label="02 The Temple"><span>THE TEMPLE</span>02</a>
+    <a href="#relic" aria-label="03 The Relic"><span>THE RELIC</span>03</a>
+    <a href="#breach" aria-label="04 The Breach"><span>THE BREACH</span>04</a>
+    <a href="#engine" aria-label="05 Behind the Engine"><span>THE ENGINE</span>05</a>
+    <a href="#play" aria-label="06 Play"><span>PLAY</span>06</a>
+  </aside>
+  <main>
+    <section id="entrance" class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title"><span class="title-small">The Dimensional</span>Containment<br><em>Breach</em><span class="title-period">.</span></h1>
+        <div class="gold-rule"></div>
+        <p class="intro">Some things were sealed away for a reason.<br>Venture into the ruins. Discover what still lives within.</p>
+        <div class="actions"><a class="button primary" href="#approach">Explore the story <span>↓</span></a><a class="button ghost" href="./demo.html">Play browser demo <span>↗</span></a></div>
+        <p class="hero-note">A world built in C++. A mystery waiting in the dark.</p>
+      </div>
+      <div class="hero-coordinate"><span class="crosshair">+</span><p>FIELD NOTES / 001<br><b>THE OUTER SANCTUARY</b><br>Uncharted territory · Proceed with caution</p></div>
+      <div class="hero-bottom"><a href="#approach" class="scroll-cue"><span class="mouse"></span> SCROLL TO CROSS THE THRESHOLD</a><span class="render-label" id="render-status" role="status">SHOWCASE RECREATION · GAMEPLAY BELOW</span><button class="text-button" id="motion-toggle" type="button" aria-pressed="false">Pause motion <span>Ⅱ</span></button></div>
+    </section>
+    <section id="approach" class="story chapter" data-chapter="0" aria-labelledby="approach-title">
+      <div class="chapter-copy"><p class="eyebrow"><span>01 /</span> THE APPROACH</p><h2 id="approach-title">The jungle<br>kept its <em>secret.</em></h2><p>Beyond the last trace of a trail, worn stones lead to a doorway swallowed by time. The canopy shifts. Mist drifts over the path. Something here is still awake.</p><a class="inline-link" href="#temple">Follow the stone path <span>↓</span></a></div>
+      <div class="field-caption"><span>EXTERIOR / JUNGLE PERIMETER</span><p>Procedural terrain. Layered foliage. A world reclaimed.</p></div>
+    </section>
+    <section id="temple" class="story chapter" data-chapter="1" aria-labelledby="temple-title">
+      <div class="chapter-copy"><p class="eyebrow"><span>02 /</span> THE TEMPLE</p><h2 id="temple-title">Built to endure.<br>Built to <em>contain.</em></h2><p>Stone pillars hold a chamber in uneasy silence. Ancient mechanisms guard its threshold. Read the surroundings, inspect the carvings, and earn your way inside.</p><p class="small-note">The door keeps its secrets here. Discover its logic in the playable expedition.</p></div>
+      <div class="field-caption"><span>INTERIOR / CONTAINMENT CHAMBER</span><p>Warm torchlight. Cold stone. One impossible artifact.</p></div>
+    </section>
+    <section id="relic" class="story chapter" data-chapter="2" aria-labelledby="relic-title">
+      <div class="chapter-copy"><p class="eyebrow"><span>03 /</span> THE RELIC</p><h2 id="relic-title">Beautiful.<br>Unstable.<br><em>Untouched.</em></h2><p>A jade mask hangs between counter-rotating rings. Cyan light pulses through the carving. Admire it from a distance—or look a little closer.</p><div class="inspection" id="inspection-controls"><p class="inspection-hint">↔ Drag the relic to inspect</p><div class="inspection-buttons"><button type="button" id="rotate-left" aria-label="Rotate relic left">←</button><button type="button" id="reset-relic">Reset view</button><button type="button" id="rotate-right" aria-label="Rotate relic right">→</button></div></div></div>
+      <div id="relic-drag" role="slider" tabindex="0" aria-label="Rotate showcase relic. Drag or use left and right arrow keys." aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0" aria-valuetext="0 degrees"><span>DRAG TO INSPECT <b>↔</b></span></div>
+      <div class="field-caption"><span>ARTIFACT / JADE CONTAINMENT CORE</span><p>Interactive showcase model · No gameplay spoilers</p></div>
+    </section>
+    <section id="breach" class="story chapter breach" data-chapter="3" aria-labelledby="breach-title">
+      <div class="chapter-copy"><p class="eyebrow"><span>04 /</span> THE BREACH</p><div class="warning"><span class="live-dot"></span> CONTAINMENT COMPROMISED</div><h2 id="breach-title">You found it.<br>Now find<br><em>a way out.</em></h2><p>The light turns cold. The gates descend. Water climbs the walls. What began as an expedition becomes a race to understand the chamber before it claims you.</p><a class="inline-link" href="#play">Take on the escape <span>↗</span></a></div>
+      <div class="field-caption"><span>SYSTEM STATUS / RISING WATER</span><p>The clock starts when curiosity takes over.</p></div>
+    </section>
+    <section id="engine" class="engine chapter" data-chapter="4" aria-labelledby="engine-title">
+      <div class="section-heading"><p class="eyebrow"><span>05 /</span> BEHIND THE ENGINE</p><h2 id="engine-title">No shortcuts.<br>Just <em>triangles.</em></h2><p>From a vertex to an entire world. Explore the graphics ideas behind the original C++ / OpenGL simulation.</p></div>
+      <div class="engine-layout"><div class="engine-preview"><div class="preview-label"><span class="live-dot"></span> LIVE SHOWCASE GEOMETRY</div><div class="mode-switch" role="group" aria-label="Showcase rendering mode"><button id="solid-mode" class="selected" type="button" aria-pressed="true">Solid</button><button id="wire-mode" type="button" aria-pressed="false">Wireframe</button></div><p class="preview-footer" id="geometry-caption">Procedural mask + dual-axis astrolabe rings</p><img class="engine-fallback" src="./media/relic.jpg" alt="The original jade mask and astrolabe rings rendered by the C++ game" loading="lazy"></div>
+      <div class="engine-details"><details open><summary><span>01</span> Geometry <b>+</b></summary><p>Boxes, cylinders and torus bands become pillars, stonework and engraved rings. The native renderer caches static scenery in display lists; this showcase recreates a lighter version in Three.js.</p></details><details><summary><span>02</span> Texture mapping <b>+</b></summary><p>UV coordinates wrap stone, jade and metal textures around custom meshes. The game preloads its original seven image maps through Emscripten. This recreation reuses the project’s stone and jade textures.</p></details><details><summary><span>03</span> Lighting & atmosphere <b>+</b></summary><p>Warm sconces meet cool relic light. The original uses fixed-function lighting, distance haze and layered mist; the showcase interprets that atmosphere with point lights and transparent procedural fog.</p></details><details><summary><span>04</span> Collision & interaction <b>+</b></summary><p>The C++ drone checks its bounding volume against walls, pillars and the altar. Independent X and Z checks allow it to slide along obstacles. Puzzle input and flood state belong to the original game.</p></details><a class="inline-link" href="https://github.com/thanukavishal/The-Dimensional-Containment-Breach/tree/web/emscripten-prototype" target="_blank" rel="noopener">Read the source <span>↗</span></a></div></div>
+    </section>
+    <section class="gallery-section" aria-labelledby="gallery-title"><div class="gallery-heading"><div><p class="eyebrow">RECOVERED FOOTAGE</p><h2 id="gallery-title">Inside the <em>real expedition.</em></h2></div><p>Captured from the C++ / OpenGL browser build.<br>Available with or without WebGL.</p></div><div class="gallery"><figure><a href="./media/approach.jpg" target="_blank"><img src="./media/approach.jpg" alt="Actual gameplay: stone path through a misty jungle toward the temple entrance" loading="lazy" width="950" height="700"></a><figcaption><span>01 / THE APPROACH</span>Into the green</figcaption></figure><figure><a href="./media/chamber.jpg" target="_blank"><img src="./media/chamber.jpg" alt="Actual gameplay: stone pillars and torchlight in the containment chamber" loading="lazy" width="950" height="700"></a><figcaption><span>02 / THE TEMPLE</span>Beyond the threshold</figcaption></figure><figure><a href="./media/relic.jpg" target="_blank"><img src="./media/relic.jpg" alt="Actual gameplay: glowing jade mask suspended inside rotating engraved rings" loading="lazy" width="950" height="700"></a><figcaption><span>03 / THE RELIC</span>The heart of the chamber</figcaption></figure></div></section>
+    <section id="play" class="play chapter" data-chapter="5" aria-labelledby="play-title"><div class="play-heading"><p class="eyebrow"><span>06 /</span> YOUR EXPEDITION</p><h2 id="play-title">Cross the <em>threshold.</em></h2><p>The original C++ expedition, compiled for your browser.<br>No installation. Just you, the ruins, and whatever comes next.</p><a class="button primary" href="./demo.html">Play browser demo <span>↗</span></a><p class="small-note">WebGL + desktop keyboard required · Game loads only when opened</p><p class="mobile-note">On a phone? Explore the story and footage here, then return on a computer to play.</p></div>
+      <div class="play-grid"><div class="footage"><video controls playsinline preload="none" poster="./media/chamber.jpg" aria-label="Silent gameplay trailer captured from the original browser build"><source src="./media/expedition.webm" type="video/webm">Your browser cannot play this clip. <a href="./media/expedition.webm">Open gameplay footage</a>.</video><p><span>FIELD RECORDING / 00:15</span> Actual gameplay · Silent footage</p></div><div class="controls-panel"><p class="eyebrow">KNOW YOUR EQUIPMENT</p><dl><div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move through the ruins</dd></div><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Turn your view</dd></div><div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Ascend / descend</dd></div><div><dt><kbd>E</kbd></dt><dd>Inspect / interact</dd></div><div><dt><kbd>Space</kbd></dt><dd>Toggle wireframe</dd></div><div><dt><kbd>M</kbd><kbd>L</kbd></dt><dd>Mist / interior lighting</dd></div></dl><p class="small-note">In puzzles: arrows select or rotate, Enter submits, Backspace / Escape closes. Click the game to focus controls.</p></div></div>
+      <div class="project-links"><a href="https://github.com/thanukavishal/The-Dimensional-Containment-Breach" target="_blank" rel="noopener">Explore on GitHub <span>↗</span></a><a href="https://github.com/thanukavishal/The-Dimensional-Containment-Breach/blob/web/emscripten-prototype/web/README.md" target="_blank" rel="noopener">Browser build guide <span>↗</span></a><span>Desktop: build from source · No verified binary offered</span></div>
+    </section>
+  </main>
+  <footer><a class="brand" href="#entrance"><span class="brand-mark">◈</span><span>THE DIMENSIONAL<br><b>CONTAINMENT BREACH</b></span></a><p>A Computer Graphics project · University of Peradeniya<br>Showcase recreated in Three.js · Playable simulation in C++ / OpenGL</p><a href="#entrance">Back to the surface ↑</a></footer>
+  <noscript><div class="noscript">The expedition story and real gameplay gallery work without JavaScript. The interactive recreation needs JavaScript. <a href="#gallery-title">View gameplay captures ↓</a></div></noscript>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

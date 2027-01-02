@@ -1,0 +1,13 @@
+{
+  "name": "containment-breach-showcase",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node tests/showcase.test.mjs"
+  },
+  "dependencies": { "three": "0.182.0" },
+  "devDependencies": { "@playwright/test": "1.57.0", "vite": "6.4.1" }
+}

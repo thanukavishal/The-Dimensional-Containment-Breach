@@ -1,4 +1,84 @@
-# Browser prototype
+# Expedition showcase and browser prototype
+
+The root page is **Enter the Containment Zone**, an original scroll-driven
+Three.js recreation of the jungle, temple and relic. It is a storytelling layer,
+not a replacement for the C++ game. `demo.html` still runs the original
+Emscripten / GL4ES executable. The showcase never requests its JS, WASM or texture
+payload until the visitor follows a Play link.
+
+The game shell now opens with a jade/stone loading briefing, download progress,
+controls and field notes. After the first ready frame it switches automatically
+to a viewport-sized game with no page scroll. Its toolbar offers fullscreen,
+pause/play, controls and exit to the showcase. Pause stops Emscripten's simulation
+scheduler through a browser-only bridge; returning from a background tab requires
+resuming explicitly. Controls can be reopened on the pause screen. The native
+application and puzzle/flood logic remain unchanged.
+
+The six chapters cover the approach, temple, interactive relic, breach, engine
+and playable expedition. One persistent WebGL canvas provides camera transitions
+and an interactive solid/wireframe preview. Geometry is generated locally;
+stone/jade maps come from this repository. Fonts are bundled locally with their
+OFL licenses. There are no runtime CDN dependencies, audio, or autoplay media.
+
+The story and gallery remain accessible without WebGL or JavaScript. If graphics
+initialization fails or a context is lost, actual screenshots from the C++ build
+replace the live background. `public/media/provenance.json` records their capture
+source. The embedded clip is silent, user-initiated gameplay footage.
+Mobile visitors can read every chapter, drag or tap to inspect the showcase
+relic, and view the gallery/footage; the original game requires a keyboard.
+
+## Showcase requirements and development
+
+- Node.js 22.12+ (or a supported newer LTS) and npm.
+- The existing Emscripten requirements below for the playable executable.
+- Chrome or Edge for the automated browser checks; set `BROWSER_PATH` for a
+  different Chromium executable. On other systems, `npx --prefix web playwright
+  install chromium` installs Playwright's matching browser.
+
+```powershell
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+The dev server previews the showcase. Its Play links require the assembled build
+for the C++ game. The complete production workflow is:
+
+```powershell
+./web/build.ps1
+npm --prefix web test
+./web/publish.ps1
+```
+
+`build.ps1` installs the locked dependencies and builds both experiences through
+CMake. The equivalent activated-SDK CMake commands below require `npm --prefix
+web ci` first. Vite uses `base: './'`; CMake copies the landing page, bundled
+assets, fonts, media, textures and Three.js license beside the Emscripten output.
+Open the root URL to explore, or `demo.html` to play.
+
+The tests serve the production build under a GitHub Pages-style project subpath.
+They cover desktop and 360/390/768px layouts, pointer/keyboard relic inspection,
+visible wireframe changes, reduced motion, trailer playback, no JavaScript,
+WebGL disabled, and context loss. They also exercise the actual WASM runtime:
+movement, wireframe, entrance lock, chamber transition, mask collection, flood
+start and restart. Full escape and cross-browser playthroughs remain outside
+this smoke test. Screenshots are written to `web/test-results/`.
+
+The successful run writes `build-web/validation.json` with SHA-256 hashes of the
+tested deployment payload. Publishing refuses missing, changed or untested
+assets, preserves their line endings, and verifies the staged Git blobs against
+the tested hashes before pushing. For a nondefault build directory set `BUILD_PATH` before running tests
+and pass the matching `-BuildPath` to the build/publish scripts.
+
+To recapture genuine gameplay, serve an existing build on port 8080, then run:
+
+```powershell
+node web/tests/capture-gameplay.mjs
+```
+
+This uses normal game input and writes three JPEGs, a silent WebM and provenance
+to `web/public/media/`. Rebuild and retest after recapturing.
+
+## Original game build
 
 This is a separate Emscripten build of the C++ simulation. The Visual Studio
 projects still build the Windows application. Keep browser work on
@@ -53,7 +133,8 @@ file directly, because the runtime fetches WebAssembly and packaged textures.
 Click the scene to focus it before using the keyboard.
 
 The generated site consists of `index.html`, `demo.html`, `demo.js`, `demo.wasm`
-and `demo.data`, plus `GL4ES-LICENSE.txt`. Deploy these files together, preserving their relative paths.
+and `demo.data`, dependency licenses, `mark.svg`, `validation.json`, and the
+`assets/`, `media/`, `textures/`, `fonts/` folders. Deploy these together, preserving their relative paths.
 The initial texture payload is roughly 5 MB before HTTP compression.
 
 ## How it works
@@ -89,13 +170,17 @@ After building locally, publish from the prototype branch:
 
 ```powershell
 ./web/build.ps1
+npm --prefix web test
 ./web/publish.ps1
 ```
 
 The publishing script uses a separate Git checkout at `.tools/pages-site`, pushes
-only `gh-pages`, and checks that remote `main` has not changed. It requires GitHub
+only `gh-pages`, verifies the validation hashes, and checks that remote `main` has not changed. It requires GitHub
 push access. GitHub Pages must be configured to deploy from `gh-pages` at `/`.
 Deployment is manual; pushing source changes alone does not publish a new build.
+`build-info.json` records the source commit, whether the source checkout had
+uncommitted changes, and the validation timestamp. Publishing does not push the
+source branch.
 
 Site: <https://thanukavishal.github.io/The-Dimensional-Containment-Breach/>
 
