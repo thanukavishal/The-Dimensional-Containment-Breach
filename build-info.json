@@ -1,6 +1,8 @@
 {
   "source_branch": "web/emscripten-prototype",
   "source_commit": "11f3edeeaabd0b9a089bdc9f79e2763c35f70473",
-  "built_with": "Emscripten 4.0.23 / GL4ES",
-  "published_utc": "2027-01-01T16:24:13.5680784Z"
+  "source_dirty": true,
+  "built_with": "Emscripten 4.0.23 / GL4ES + Vite / Three.js",
+  "validation_utc": "2027-01-02T14:05:26.038Z",
+  "published_utc": "2027-01-02T14:06:10.6407299Z"
 }

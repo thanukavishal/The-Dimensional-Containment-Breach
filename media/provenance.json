@@ -1,0 +1,8 @@
+{
+  "captured_utc": "2027-01-02T13:49:02.074Z",
+  "source_commit": "11f3edeeaabd0b9a089bdc9f79e2763c35f70473",
+  "source": "Original Emscripten C++ / GL4ES browser executable; screenshots include HUD, silent video captures the game canvas.",
+  "method": "Normal keyboard movement and entrance interaction via Playwright; no game state modification.",
+  "duration_seconds": 15.171799,
+  "recording_window_seconds": 18
+}
